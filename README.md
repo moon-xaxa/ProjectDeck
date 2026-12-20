@@ -1,78 +1,152 @@
-# ProjectDeck
+<p align="center">
+  <img src="assets/icons/icon-128.png" width="96" alt="">
+</p>
 
-Lokales Dashboard, über das sich alle Projekte finden und starten lassen. Läuft komplett offline:
-ein kleiner PowerShell-Server (Port 8765) und ein Edge-Fenster im App-Modus.
+<h1 align="center">ProjectDeck</h1>
 
-## Starten
+<p align="center">
+  All your project folders at a glance: status, deadlines, notes, links and to-dos,<br>
+  and one click to open a project in the file manager, VS Code or its start script.<br>
+  For Windows, macOS and Linux. Small (about 4 MB), fast, fully offline.
+</p>
 
-Doppelklick auf **„ProjectDeck“** auf dem Desktop. Ein zweiter Klick holt das offene Fenster nach vorne.
-Wird das Fenster geschlossen, beendet sich der Server nach etwa 20 Sekunden von selbst.
-Fehlt die Verknüpfung: `install.ps1` ausführen (Rechtsklick → „Mit PowerShell ausführen“). Es gibt keinen Autostart.
+<p align="center">
+  <a href="#download">Download</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#first-start-warnings">First-start warnings</a> ·
+  <a href="#deutsch">Deutsch</a>
+</p>
 
-**Erster Start:** Gibt es noch keine `data\dashboard.json`, fragt eine Begrüßung, wo die Projekte liegen
-(Vorschlag übernehmen, anderen Ordner angeben oder eine Sicherung importieren). „Überspringen“ beginnt ohne
-Scan-Ordner; Projekte lassen sich dann einzeln hinzufügen, Scan-Ordner später in den Einstellungen.
+![ProjectDeck showing a set of example projects as cards](docs/screenshots/overview.png)
 
-**Sprache:** Deutsch oder Englisch, unter Zahnrad → Einstellungen → Sprache (Standard: wie das System).
+## Download
 
-## Projekte
+Get the installer for your system from the [latest release](https://github.com/moon-xaxa/ProjectDeck/releases/latest):
 
-- **Automatisch:** Jeder Unterordner eines Scan-Ordners ist ein Projekt (Vorschlag beim ersten Start: der
-  Ordner, in dem das Dashboard liegt). Ordner, die mit `.` beginnen oder versteckt sind, erscheinen nicht.
-- **Projekt hinzufügen:** Pfad eines Ordners von anderswo einfügen (Anführungszeichen von „Als Pfad kopieren“
-  werden entfernt) oder „Durchsuchen …“. Wahlweise als einzelnes Projekt oder als weiterer Scan-Ordner.
-- **Neues Projekt:** legt einen neuen Ordner im Scan-Ordner an.
-- **Ausblenden** versteckt ein Projekt, ohne den Ordner anzufassen („Ausgeblendete anzeigen“ zeigt es wieder).
-  **Aus Dashboard entfernen** (manuelle Projekte) lässt den Ordner ebenfalls unangetastet.
-  **Projekt löschen** (nur Projekte aus Scan-Ordnern) verschiebt den Ordner in den Papierkorb.
-- Fehlt ein manuell hinzugefügter Ordner, wird die Karte grau; mit „Pfad ändern“ lässt er sich neu zuordnen.
+| System | File |
+|---|---|
+| Windows 10/11 | `ProjectDeck_x.y.z_x64-setup.exe` (recommended) or `ProjectDeck_x.y.z_x64_en-US.msi` |
+| macOS, Apple Silicon (M1 and later) | `ProjectDeck_x.y.z_aarch64.dmg` |
+| macOS, Intel | `ProjectDeck_x.y.z_x64.dmg` |
+| Linux (x86-64) | `ProjectDeck_x.y.z_amd64.AppImage` (any distribution), `_amd64.deb` (Debian, Ubuntu) or `ProjectDeck-x.y.z-1.x86_64.rpm` (Fedora, openSUSE) |
 
-## Kategorien, Beschreibung, Suche, Starten
+ProjectDeck updates itself: at startup it checks for a new release and asks before installing it.
 
-- Jedes Projekt hat genau eine Kategorie (oder „Ohne Kategorie“) und eine Kurzbeschreibung (max. 200 Zeichen).
-  Kategorien anlegen, umbenennen, umfärben und löschen: Zahnrad → Einstellungen oder „Neue Kategorie …“ im Projekt.
-- **To-dos:** Auf jeder Karte zeigt eine Zeile den Stand (z. B. „2 offen · 3 erledigt“); ein Klick klappt die
-  Liste auf. Neue Aufgabe eintippen und Enter, abhaken, mit × löschen; `Esc` leert das Feld bzw. klappt zu.
-  Erledigte wandern eingeklappt nach „Erledigt“ und lassen sich dort zurückholen oder gesammelt löschen. Im
-  Projekt-Panel steht dieselbe Liste, dort lassen sich die Texte auch ändern. Höchstens 200 pro Projekt.
-- Die Suche (`/` oder `Strg+K`, `Esc` leert) durchsucht Name, Beschreibung, Kategorie, Notizen, To-dos und Pfad.
-  Groß/klein und Umlaute sind egal, mehrere Wörter müssen alle vorkommen.
-- **Startziel** (im Projekt-Panel): eine Datei im Projektordner (`.bat`, `.cmd`, `.ps1`, `.exe`, `.lnk`,
-  `index.html` …) oder eine Webadresse. Dann erscheint auf der Karte der Button „Starten“.
+### First-start warnings
 
-## Sichern und Wiederherstellen
+ProjectDeck is not code-signed (signing certificates cost money every year). Your system will therefore
+warn you the first time you open it. This is expected.
 
-Zahnrad → Einstellungen → Daten:
-- **Exportieren …** speichert Scan-Ordner, Kategorien und alle Projektangaben als JSON-Datei.
-- **Importieren …** ersetzt alle Daten durch die einer Sicherung. Die bisherige Datei bleibt vorher als
-  `data\dashboard.json.vor-import-<Zeitstempel>` liegen; die letzten fünf solcher Sicherungen werden behalten.
-  Ungültige Dateien werden abgelehnt, ohne etwas zu ändern.
+- **Windows:** SmartScreen shows "Windows protected your PC". Click **More info → Run anyway**.
+- **macOS:** On the first try, macOS refuses to open the app. Open **System Settings → Privacy & Security**,
+  scroll down and click **Open Anyway** next to ProjectDeck. If macOS says the app "is damaged", run
+  `xattr -dr com.apple.quarantine /Applications/ProjectDeck.app` in Terminal once.
+- **Linux (AppImage):** make the file executable first (`chmod +x ProjectDeck_*.AppImage`).
 
-## Wo die Daten liegen
+## Features
 
-- `data\dashboard.json`: alle Eingaben (Einstellungen, Kategorien, Beschreibungen, Status, Notizen, To-dos …).
-  Ist die Datei kaputt, wird sie als `dashboard.json.bak-<Zeitstempel>` gesichert und leer neu begonnen.
-- `data\server.log`: Protokoll des Servers.
-- Edge-Profil des Fensters: `%LOCALAPPDATA%\Projekt-Dashboard\edge-profile\` (Ordnername von vor der
-  Umbenennung). Es enthält nur Zwischenspeicher und Fenstereinstellungen, nichts
-  Wichtiges. Fehlt es (z. B. nach Neuinstallation von Windows), legt `start.ps1` es beim nächsten Start neu an:
-  als Kopie von `data\edge-profile\` (ohne Caches), falls vorhanden, sonst leer. Alles Nötige steckt also im
-  Projektordner; die Desktop-Verknüpfung erzeugt `install.ps1` neu.
-- `_vorlage\`: die ursprüngliche Vorlage, nur als Referenz.
+- **Every folder is a project.** Pick one or more *scan folders*; each subfolder becomes a card. You can also
+  add single folders from anywhere, or create a new project folder from inside the app. Folders starting
+  with `.` (and hidden folders on Windows) are left out.
+- **Status, priority, deadline, category** for each project, plus a short description, notes and links.
+  Filter and sort by any of them.
+- **To-dos** on every card: type and press Enter, tick off, and bring back done items when needed.
+- **Last changed:** each card shows when something in the folder was last edited (folders like
+  `node_modules` and `.git` are ignored).
+- **Open with one click:** in the file manager, in VS Code, or with a *start target*: a file in the project
+  (`.bat`, `.ps1`, `.exe`, `.sh`, `.command`, `.app`, `index.html` …) or a web address.
+- **Search** with `/` or `Ctrl+K` (`⌘ K` on macOS) across names, descriptions, categories, notes, to-dos and paths.
+- **Hide** projects without touching their folders; **delete** a scanned project, which moves its folder to
+  the trash.
+- **Backup:** export all your data to a JSON file and import it again (Settings → Data).
+- **English and German**, following your system language; switch it in Settings.
 
-## Für Entwickler
+![The project panel with status, deadline, notes and to-dos](docs/screenshots/project.png)
 
-- **Demo-Modus:** `http://localhost:8765/?demo` zeigt erfundene Beispielprojekte statt der echten (für
-  Bildschirmfotos). Er läuft auch, wenn `web\` von einem beliebigen anderen Webserver kommt. Nichts verlässt den
-  Browser, Änderungen gehen beim Neuladen verloren, es werden keine Ordner geöffnet.
-- **Schnittstelle:** alle Endpunkte und Fehlercodes in [docs/API.md](docs/API.md).
-- **Referenztests:** `node tests/api-test.mjs` startet einen eigenen Server mit Testdaten in einem
-  Temp-Ordner (die echten Daten bleiben unberührt) und vergleicht alle Antworten mit `tests\golden\api.json`.
-  Nach gewollten Änderungen mit `--update` die Referenz neu schreiben.
-- **App-Symbole:** `assets\icons\` (PNG 16–1024 px und `icon.ico`), erzeugt aus `assets\icon.svg`.
-  `assets\icon.ico` ist das Symbol der heutigen Version (Verknüpfung, Favicon).
-- **Umbau zur eigenständigen App** (Tauri/Rust, Windows/macOS/Linux): [PLAN-APP.md](PLAN-APP.md).
+## Your data
 
-## Deinstallieren
+Everything stays on your computer. ProjectDeck never changes the contents of your project folders;
+it only reads them to find files and the last change, and it moves a folder to the trash only when you
+explicitly delete a project.
 
-Verknüpfung „ProjectDeck“ vom Desktop löschen, diesen Ordner löschen und `%LOCALAPPDATA%\Projekt-Dashboard\` löschen.
+Your settings and project details are stored in one file, `dashboard.json`, in:
+
+| System | Folder |
+|---|---|
+| Windows | `%APPDATA%\io.github.moon-xaxa.projectdeck\` |
+| macOS | `~/Library/Application Support/io.github.moon-xaxa.projectdeck/` |
+| Linux | `~/.local/share/io.github.moon-xaxa.projectdeck/` |
+
+Before an import, the previous file is kept as `dashboard.json.vor-import-<time>` (the last five are kept).
+If the file is ever damaged, it is set aside as `dashboard.json.bak-<time>` and ProjectDeck starts fresh.
+The same folder holds a small log, `server.log`.
+
+The only network access is the update check against this GitHub repository.
+
+## Building from source
+
+You need [Rust](https://rustup.rs) (stable), [Node.js](https://nodejs.org) and the
+[Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system.
+
+```sh
+cd app
+npm ci
+npx tauri dev            # run the app in development mode
+npx tauri build          # build the installers
+```
+
+`tauri build` signs the update packages and needs the updater key (`TAURI_SIGNING_PRIVATE_KEY`). Without it,
+set `bundle.createUpdaterArtifacts` to `false` in `app/src-tauri/tauri.conf.json` for your local build.
+
+The user interface in `web/` is plain HTML, CSS and JavaScript with no build step. The backend is the crate
+`app/core` (no Tauri dependency); `app/src-tauri` is a thin shell around it. All endpoints are described in
+[docs/API.md](docs/API.md).
+
+**Tests**
+
+```sh
+cd app
+cargo test -p projectdeck-core
+cargo build -p projectdeck-core --features dev-server --bin api-server
+cd ..
+node tests/api-test.mjs --rust     # reference tests against the Rust backend
+```
+
+**Demo mode:** open `web/index.html?demo` through any local web server (for example
+`python -m http.server` in `web/`) to try the interface with made-up projects. Nothing leaves the browser,
+and changes are gone after a reload. The screenshots above come from this mode.
+
+**Legacy version:** `server.ps1`, `start.ps1` and `install.ps1` are the older Windows-only version
+(a PowerShell server plus an Edge app window). It serves as the reference for the tests
+(`node tests/api-test.mjs` without `--rust`) and will be removed.
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+## Deutsch
+
+**ProjectDeck** zeigt alle Projektordner als Karten mit Status, Priorität, Deadline, Notizen, Links und
+To-dos und öffnet ein Projekt mit einem Klick im Explorer/Finder, in VS Code oder über sein Startskript.
+Für Windows, macOS und Linux, klein (etwa 4 MB) und komplett offline.
+
+**Herunterladen:** Den Installer für dein System gibt es beim
+[neuesten Release](https://github.com/moon-xaxa/ProjectDeck/releases/latest) (Tabelle oben unter
+[Download](#download)). Updates installiert ProjectDeck selbst, nach Rückfrage.
+
+**Warnung beim ersten Start:** Das Programm ist nicht signiert, deshalb warnt das System einmalig.
+- **Windows:** „Der Computer wurde durch Windows geschützt“ → **Weitere Informationen → Trotzdem ausführen**.
+- **macOS:** Nach dem ersten Versuch unter **Systemeinstellungen → Datenschutz & Sicherheit** nach unten
+  scrollen und **Trotzdem öffnen** wählen. Meldet macOS, die App sei „beschädigt“, einmal im Terminal
+  `xattr -dr com.apple.quarantine /Applications/ProjectDeck.app` ausführen.
+- **Linux (AppImage):** Datei zuerst ausführbar machen (`chmod +x ProjectDeck_*.AppImage`).
+
+**Erster Start:** ProjectDeck schlägt einen Ordner vor, in dem deine Projekte liegen (z. B. `~/Projekte`),
+du kannst einen anderen wählen, eine Sicherung importieren oder ohne Scan-Ordner beginnen.
+Die Sprache folgt dem System und lässt sich unter Zahnrad → Einstellungen → Sprache umstellen.
+
+**Daten:** Alles bleibt auf deinem Rechner, in der Datei `dashboard.json` im oben unter
+[Your data](#your-data) genannten Ordner. Sichern und Wiederherstellen über Zahnrad → Einstellungen → Daten.
+Projektordner werden nur gelesen; in den Papierkorb kommt ein Ordner nur, wenn du ein Projekt ausdrücklich löschst.
