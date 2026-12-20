@@ -2290,7 +2290,16 @@
       if (Date.now() - state.lastLoad > 10000 && !document.querySelector('dialog[open]')) load();
     });
 
-    // Speichern nicht verlieren, wenn das Fenster geschlossen wird
+    // In der App: Beim Schließen hält Rust das Fenster offen, bis hier gespeichert ist (main.rs, CloseGuard).
+    // Erst wenn das Zuhören steht, meldet sich die Oberfläche an (close_guard); sonst schließt das Fenster sofort.
+    if (TAURI && window.__TAURI__.event) {
+      window.__TAURI__.event.listen('projectdeck://close-requested', async () => {
+        try { await flushSave(); } catch { /* Fehler zeigt save() selbst an */ }
+        TAURI.invoke('close_ready').catch(() => {});
+      }).then(() => TAURI.invoke('close_guard')).catch(() => {});
+    }
+
+    // Speichern nicht verlieren, wenn das Fenster geschlossen wird (Browser; in der App siehe oben)
     window.addEventListener('pagehide', () => {
       if (state.saveTimer === null || !state.current) return;
       clearTimeout(state.saveTimer);

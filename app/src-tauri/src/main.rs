@@ -7,8 +7,10 @@
 use projectdeck_core::{Api, Body, Config, Dialogs, Request};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Manager};
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
@@ -89,6 +91,53 @@ async fn update_install(app: AppHandle, pending: tauri::State<'_, PendingUpdate>
     app.restart()
 }
 
+/// Speichern beim Schließen: Die Oberfläche speichert Eingaben erst 0,6 s nach der letzten Änderung.
+/// Wird das Fenster vorher geschlossen, hält Rust es offen und schickt CLOSE_EVENT; die Oberfläche speichert
+/// und ruft dann `close_ready` auf. Antwortet sie nicht, schließt das Fenster spätestens nach CLOSE_TIMEOUT.
+/// (`pagehide` reicht in der App nicht: Beim Schließen endet der Prozess, bevor die Anfrage ankommt.)
+const CLOSE_EVENT: &str = "projectdeck://close-requested";
+const CLOSE_TIMEOUT: Duration = Duration::from_secs(3);
+
+#[derive(Default)]
+struct CloseGuard {
+    /// Die Oberfläche hört auf CLOSE_EVENT (sonst sofort schließen, z. B. wenn die Seite nicht geladen hat)
+    armed: AtomicBool,
+    /// Schließen läuft schon (z. B. zweiter Klick auf das X)
+    closing: AtomicBool,
+}
+
+/// Die Oberfläche meldet: Sie hört auf CLOSE_EVENT und speichert vor dem Schließen.
+#[tauri::command]
+fn close_guard(guard: tauri::State<'_, CloseGuard>) {
+    guard.armed.store(true, Ordering::SeqCst);
+}
+
+/// Die Oberfläche hat alles gespeichert: Fenster jetzt schließen.
+#[tauri::command]
+fn close_ready(window: tauri::Window) {
+    let _ = window.destroy();
+}
+
+fn on_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) {
+    let guard = window.state::<CloseGuard>();
+    if !guard.armed.load(Ordering::SeqCst) {
+        return;
+    }
+    api.prevent_close();
+    if guard.closing.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if window.emit(CLOSE_EVENT, ()).is_err() {
+        let _ = window.destroy();
+        return;
+    }
+    let w = window.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(CLOSE_TIMEOUT);
+        let _ = w.destroy();
+    });
+}
+
 /// Vorschlag für den ersten Scan-Ordner: ein vorhandener Projekte-Ordner im Benutzerordner
 fn default_scan_root(home: Option<PathBuf>, documents: Option<PathBuf>) -> Option<String> {
     let mut candidates = Vec::new();
@@ -139,6 +188,12 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build());
     e2e_hooks(builder)
         .manage(PendingUpdate(Mutex::new(None)))
+        .manage(CloseGuard::default())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                on_close_requested(window, api);
+            }
+        })
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
@@ -152,7 +207,7 @@ fn main() {
             app.manage(Backend(Arc::new(api)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![api, update_check, update_install])
+        .invoke_handler(tauri::generate_handler![api, update_check, update_install, close_guard, close_ready])
         .run(tauri::generate_context!())
         .expect("ProjectDeck konnte nicht starten");
 }

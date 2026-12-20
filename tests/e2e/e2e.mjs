@@ -18,6 +18,7 @@
 //   1. Ersteinrichtung: ohne dashboard.json erscheint der Begrüßungsdialog, "Überspringen" speichert.
 //   2. Hauptablauf: Karten aus dem Scan-Ordner, neues Projekt anlegen, Beschreibung/Status/To-do ändern.
 //   3. Speichern beim Schließen: Eingabe und sofort danach das Fenster schließen (wie Klick auf das X).
+//   4. Schließen ohne offene Änderungen: Fenster geht sofort zu, dashboard.json bleibt unverändert.
 // Nach jedem Start: keine Fehlermeldung (Toast), keine Fehler in der Konsole.
 
 import assert from 'node:assert/strict';
@@ -416,11 +417,32 @@ async function main() {
       log(`    Zeit zwischen letzter Eingabe und Schließ-Befehl: ${sent.toFixed(1)} ms`);
       assert.ok(sent < 600, 'Schließen kam nicht innerhalb von 0,6 s nach der Eingabe');
       const gone = await waitAppGone(15000);
-      log(`    App beendet nach ${Math.round(performance.now() - t0)} ms`);
+      const exitMs = Math.round(performance.now() - t0);
+      log(`    App beendet nach ${exitMs} ms`);
       assert.ok(gone, 'App läuft nach dem Schließen weiter');
+      // Die Oberfläche meldet sich nach dem Speichern (close_ready); das Zeitlimit in main.rs liegt bei 3 s
+      assert.ok(exitMs < 2500, `Fenster schloss erst nach ${exitMs} ms (Zeitlimit statt Rückmeldung der Oberfläche?)`);
       const data = readDashboard();
       const p = projectEntry(data, 'Alpha-App');
       assert.equal(p && p.description, text, `Eingabe vor dem Schließen ging verloren. Gespeichert: ${JSON.stringify(p)}`);
+    });
+  });
+
+  // 4. Schließen ohne offene Änderungen geht sofort
+  await session('Schließen ohne Änderungen', async (driver) => {
+    await step('Fenster schließt sofort, dashboard.json unverändert', async () => {
+      await waitCards(driver, [...PROJECTS, NEW_NAME]);
+      const before = fs.readFileSync(DATA_FILE, 'utf8');
+      const closer = await startCloser();
+      const t0 = performance.now();
+      closer.go();
+      const res = await withTimeout(closer.exited, 10000, 'Schließ-Helfer');
+      assert.ok(res.out.includes('closed'), `Schließen fehlgeschlagen: ${res.out.trim()}`);
+      assert.ok(await waitAppGone(15000), 'App läuft nach dem Schließen weiter');
+      const exitMs = Math.round(performance.now() - t0);
+      log(`    App beendet nach ${exitMs} ms`);
+      assert.ok(exitMs < 2500, `Schließen dauerte ${exitMs} ms`);
+      assert.equal(fs.readFileSync(DATA_FILE, 'utf8'), before, 'dashboard.json wurde beim Schließen ohne Änderungen verändert');
     });
   });
 
