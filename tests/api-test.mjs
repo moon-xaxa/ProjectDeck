@@ -34,7 +34,8 @@ if (RUST_EXE && UPDATE) { console.error('--update nur mit dem PowerShell-Server 
 if (RUST_EXE && !fs.existsSync(RUST_EXE)) { console.error(`Testserver nicht gefunden: ${RUST_EXE}`); process.exit(2); }
 
 // ------------------------------------------------------------ Testordner
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-test-'));
+// realpath: os.tmpdir() kann eine kurze 8.3-Form liefern (z. B. RUNNER~1), PowerShell schreibt die lange
+const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-test-')));
 const P = (...parts) => path.join(TMP, ...parts);
 const FIXED = new Date('2026-01-15T10:00:00Z');
 
