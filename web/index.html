@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="de" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="google" content="notranslate">
+  <title>ProjectDeck</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="banner" class="banner" role="alert" hidden data-i18n="banner.lost">
+    Verbindung zum Dashboard-Server verloren. Bitte das Fenster schließen und das Dashboard über das Desktop-Icon neu starten.
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f59e0b"/>
+            <stop offset="1" stop-color="#ea580c"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#logoGrad)"/>
+        <g fill="#fff7ed">
+          <rect x="15" y="15" width="15" height="15" rx="3.5"/>
+          <rect x="34" y="15" width="15" height="15" rx="3.5"/>
+          <rect x="15" y="34" width="15" height="15" rx="3.5"/>
+          <rect x="34" y="34" width="15" height="15" rx="3.5"/>
+        </g>
+      </svg>
+      <h1>ProjectDeck</h1>
+      <span id="demoBadge" class="demo-badge" hidden data-i18n="demo.badge" data-i18n-title="demo.hint">Demo</span>
+    </div>
+
+    <label class="search">
+      <span class="visually-hidden" data-i18n="search.label">Projekte durchsuchen</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" data-i18n-ph="search.placeholder" placeholder="Projekte durchsuchen … (Name, Beschreibung, Kategorie, Notizen, Pfad)" autocomplete="off" spellcheck="false" aria-keyshortcuts="/ Control+K">
+      <kbd class="search-kbd" aria-hidden="true" data-i18n="search.kbd">Strg K</kbd>
+    </label>
+
+    <div class="top-actions">
+      <button type="button" id="refresh" class="btn" title="Ordner neu einlesen" aria-label="Aktualisieren" data-i18n-title="top.refreshTitle" data-i18n-aria="top.refresh">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        <span data-i18n="top.refresh">Aktualisieren</span>
+      </button>
+      <button type="button" id="addProject" class="btn" aria-label="Projekt hinzufügen" title="Einen vorhandenen Ordner ins Dashboard aufnehmen" data-i18n-title="top.addTitle" data-i18n-aria="top.add">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M12 10.5v5M9.5 13h5"/></svg>
+        <span data-i18n="top.add">Projekt hinzufügen</span>
+      </button>
+      <button type="button" id="newProject" class="btn btn-accent" aria-label="Neues Projekt" title="Neues Projekt anlegen" data-i18n-title="top.newTitle" data-i18n-aria="top.new">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="top.new">Neues Projekt</span>
+      </button>
+      <button type="button" id="openSettings" class="icon-btn icon-btn-framed" aria-label="Einstellungen" title="Einstellungen" data-i18n-title="top.settings" data-i18n-aria="top.settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <div class="chips" id="filter" role="group" aria-label="Nach Status filtern" data-i18n-aria="filter.label">
+        <button type="button" class="chip" data-status="alle" data-i18n="filter.all">Alle</button>
+        <button type="button" class="chip" data-status="idee" data-i18n="status.idee">Idee</button>
+        <button type="button" class="chip" data-status="aktiv" data-i18n="status.aktiv">Aktiv</button>
+        <button type="button" class="chip" data-status="pausiert" data-i18n="status.pausiert">Pausiert</button>
+        <button type="button" class="chip" data-status="fertig" data-i18n="status.fertig">Fertig</button>
+      </div>
+
+      <label class="sort cat-select-wrap">
+        <span data-i18n="toolbar.category">Kategorie:</span>
+        <select id="catSelect"></select>
+      </label>
+
+      <label class="sort">
+        <span data-i18n="toolbar.sort">Sortieren:</span>
+        <select id="sort">
+          <option value="deadline" data-i18n="sort.deadline">Deadline</option>
+          <option value="priority" data-i18n="sort.priority">Priorität</option>
+          <option value="modified" data-i18n="sort.modified">Zuletzt geändert</option>
+          <option value="name" data-i18n="sort.name">Name</option>
+          <option value="category" data-i18n="sort.category">Kategorie</option>
+        </select>
+      </label>
+
+      <span id="resultCount" class="result-count" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Kategorien" data-i18n-aria="side.categories">
+      <h2 class="side-title" data-i18n="side.categories">Kategorien</h2>
+      <nav id="catList" class="cat-list"></nav>
+      <button type="button" id="manageCats" class="side-link" data-i18n="side.manage">Kategorien verwalten …</button>
+
+      <div class="side-bottom">
+        <h2 class="side-title" data-i18n="side.view">Ansicht</h2>
+        <label class="switch">
+          <input type="checkbox" id="groupToggle">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span data-i18n="side.group">Nach Kategorie gruppieren</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="hiddenToggle">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span><span data-i18n="side.hidden">Ausgeblendete anzeigen</span> <span id="hiddenCount" class="muted-count"></span></span>
+        </label>
+      </div>
+    </aside>
+
+    <main>
+      <div id="warnings" class="warnings" role="status" hidden></div>
+      <div id="grid" class="grid-wrap"></div>
+      <p id="empty" class="empty" hidden></p>
+    </main>
+  </div>
+
+  <!-- ------------------------------------------------------------ Detail-Panel -->
+  <div id="backdrop" class="backdrop" hidden></div>
+  <aside id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
+    <div class="panel-head">
+      <h2 id="panelTitle"></h2>
+      <span id="saveState" class="save-state" aria-live="polite"></span>
+      <button type="button" id="panelClose" class="icon-btn" aria-label="Schließen" title="Schließen (Esc)" data-i18n-aria="common.close" data-i18n-title="common.closeEsc">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="panel-body">
+      <section class="field">
+        <h3 data-i18n="common.path">Pfad</h3>
+        <div class="path-row">
+          <code id="panelPath" class="path-text"></code>
+          <button type="button" id="copyPath" class="btn btn-small" data-i18n="panel.copy">Kopieren</button>
+        </div>
+        <p id="panelMissing" class="hint missing-hint" hidden><span data-i18n="panel.missing">Ordner nicht gefunden.</span>
+          <button type="button" id="panelRelocate" class="btn btn-small" data-i18n="card.relocate">Pfad ändern</button></p>
+      </section>
+
+      <section class="field">
+        <h3><label for="desc" data-i18n="panel.desc">Kurzbeschreibung</label></h3>
+        <input id="desc" type="text" maxlength="200" data-i18n-ph="panel.descPh" placeholder="Worum geht es in diesem Projekt?" autocomplete="off">
+        <div class="hint right" id="descCount"></div>
+      </section>
+
+      <section class="field">
+        <h3><label for="catSel" data-i18n="panel.category">Kategorie</label></h3>
+        <select id="catSel" class="select"></select>
+      </section>
+
+      <section class="field">
+        <h3 id="lblStatus" data-i18n="panel.status">Status</h3>
+        <div class="segments" id="segStatus" role="radiogroup" aria-labelledby="lblStatus"></div>
+      </section>
+
+      <section class="field">
+        <h3 id="lblPriority" data-i18n="panel.priority">Priorität</h3>
+        <div class="segments" id="segPriority" role="radiogroup" aria-labelledby="lblPriority"></div>
+      </section>
+
+      <section class="field">
+        <h3 id="lblStart" data-i18n="panel.start">Startziel</h3>
+        <div class="segments" id="segStart" role="radiogroup" aria-labelledby="lblStart"></div>
+        <div id="startFile" class="start-row" hidden>
+          <label class="visually-hidden" for="startCand" data-i18n="panel.startCand">Vorschläge</label>
+          <select id="startCand" class="select"></select>
+          <label class="visually-hidden" for="startFileInput" data-i18n="start.file">Datei im Projekt</label>
+          <input id="startFileInput" type="text" data-i18n-ph="panel.startFilePh" placeholder="z. B. start.bat oder dist\app.exe" autocomplete="off" spellcheck="false">
+        </div>
+        <div id="startUrl" class="start-row" hidden>
+          <label class="visually-hidden" for="startUrlInput" data-i18n="start.url">Webadresse</label>
+          <input id="startUrlInput" type="text" data-i18n-ph="panel.startUrlPh" placeholder="https://… oder http://localhost:3000" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="row start-actions">
+          <button type="button" id="startTest" class="btn btn-small" data-i18n="panel.test">Testen</button>
+          <span id="startMsg" class="hint" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="field">
+        <h3><label for="deadline" data-i18n="panel.deadline">Deadline</label></h3>
+        <div class="row">
+          <input id="deadline" type="date">
+          <button type="button" id="deadlineClear" class="btn" data-i18n="common.remove">Entfernen</button>
+          <span id="deadlineHint" class="hint"></span>
+        </div>
+      </section>
+
+      <section class="field">
+        <h3 class="todo-head"><span data-i18n="todo.title">To-dos</span> <span id="todoPanelSum" class="todo-head-sum"></span></h3>
+        <div id="todoPanel" class="todo-zone in-panel"></div>
+      </section>
+
+      <section class="field">
+        <h3><label for="notes" data-i18n="panel.notes">Notizen</label></h3>
+        <textarea id="notes" rows="7" maxlength="20000" data-i18n-ph="panel.notesPh" placeholder="Gedanken, nächste Schritte, offene Fragen …"></textarea>
+        <div class="hint right" id="notesCount"></div>
+      </section>
+
+      <section class="field">
+        <h3 data-i18n="panel.links">Links</h3>
+        <ul id="linkList" class="link-list"></ul>
+        <form id="linkForm" class="link-form" novalidate>
+          <label class="visually-hidden" for="linkTitle" data-i18n="panel.linkTitle">Titel</label>
+          <input id="linkTitle" type="text" data-i18n-ph="panel.linkTitle" placeholder="Titel" maxlength="200">
+          <label class="visually-hidden" for="linkUrl" data-i18n="panel.linkUrl">URL</label>
+          <input id="linkUrl" type="text" data-i18n-ph="panel.linkUrlPh" placeholder="https://… oder file:///…" maxlength="2048">
+          <button type="submit" class="btn btn-accent" data-i18n="common.add">Hinzufügen</button>
+        </form>
+      </section>
+
+      <section class="field meta">
+        <p id="panelModified" class="hint"></p>
+        <div class="row">
+          <button type="button" class="btn" id="panelOpenFolder" data-i18n="card.openFolder">Ordner öffnen</button>
+          <button type="button" class="btn" id="panelOpenCode" data-i18n="card.openCode">In VS Code öffnen</button>
+        </div>
+      </section>
+
+      <section class="field danger-zone" id="dangerZone">
+        <button type="button" class="btn" id="panelHide">Ausblenden</button>
+        <button type="button" class="btn btn-danger" id="panelDelete">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>
+          <span id="panelDeleteLabel">Projekt löschen</span>
+        </button>
+        <p class="hint" id="dangerHint"></p>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ------------------------------------------------------------ Dialoge -->
+  <dialog id="newDialog" class="dialog" aria-labelledby="newTitle">
+    <form id="newForm" method="dialog" novalidate>
+      <h2 id="newTitle" data-i18n="new.title">Neues Projekt</h2>
+      <p class="hint" id="newHint" data-i18n="new.hint">Legt einen neuen Ordner im Scan-Ordner an.</p>
+      <div id="newRootWrap" hidden>
+        <label for="newRoot" class="dialog-label" data-i18n="new.root">Anlegen in</label>
+        <select id="newRoot" class="select"></select>
+      </div>
+      <label for="newName" class="dialog-label" data-i18n="new.name">Projektname</label>
+      <input id="newName" type="text" maxlength="100" autocomplete="off" spellcheck="false"
+             data-i18n-ph="new.namePh" placeholder="z. B. Website Relaunch" aria-describedby="newError">
+      <p id="newError" class="dialog-error" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close data-i18n="common.cancel">Abbrechen</button>
+        <button type="submit" id="newSubmit" class="btn btn-accent" data-i18n="common.create">Anlegen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="addDialog" class="dialog dialog-wide" aria-labelledby="addTitle">
+    <form id="addForm" method="dialog" novalidate>
+      <h2 id="addTitle" data-i18n="add.title">Projekt hinzufügen</h2>
+      <p class="hint" data-i18n="add.hint">Einen vorhandenen Ordner ins Dashboard aufnehmen. Der Ordner wird dabei nicht verändert.</p>
+      <label for="addPath" class="dialog-label" data-i18n="common.path">Pfad</label>
+      <div class="path-input">
+        <input id="addPath" type="text" autocomplete="off" spellcheck="false"
+               data-i18n-ph="add.pathPh" placeholder="z. B. D:\Projekte\Mein Projekt" aria-describedby="addError">
+        <button type="button" class="btn" data-browse="addPath" data-i18n="common.browse">Durchsuchen …</button>
+      </div>
+      <fieldset class="radio-group">
+        <legend class="dialog-label" data-i18n="add.as">Hinzufügen als</legend>
+        <label><input type="radio" name="addMode" value="project" checked> <span data-i18n="add.modeProject">Diesen Ordner als ein Projekt</span></label>
+        <label><input type="radio" name="addMode" value="scan"> <span data-i18n="add.modeScan">Alle Unterordner als Projekte (Scan-Ordner)</span></label>
+      </fieldset>
+      <div id="addExtra">
+        <label for="addCat" class="dialog-label" data-i18n="add.cat">Kategorie (optional)</label>
+        <select id="addCat" class="select"></select>
+        <label for="addDesc" class="dialog-label" data-i18n="add.desc">Kurzbeschreibung (optional)</label>
+        <input id="addDesc" type="text" maxlength="200" autocomplete="off">
+      </div>
+      <p id="addError" class="dialog-error" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close data-i18n="common.cancel">Abbrechen</button>
+        <button type="submit" id="addSubmit" class="btn btn-accent" data-i18n="common.add">Hinzufügen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pathDialog" class="dialog dialog-wide" aria-labelledby="pathTitle">
+    <form id="pathForm" method="dialog" novalidate>
+      <h2 id="pathTitle" data-i18n="path.title">Pfad ändern</h2>
+      <p class="hint" id="pathHint"></p>
+      <label for="pathInput" class="dialog-label" data-i18n="path.new">Neuer Pfad</label>
+      <div class="path-input">
+        <input id="pathInput" type="text" autocomplete="off" spellcheck="false" aria-describedby="pathError">
+        <button type="button" class="btn" data-browse="pathInput" data-i18n="common.browse">Durchsuchen …</button>
+      </div>
+      <p id="pathError" class="dialog-error" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close data-i18n="common.cancel">Abbrechen</button>
+        <button type="submit" id="pathSubmit" class="btn btn-accent" data-i18n="common.apply">Übernehmen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="catDialog" class="dialog" aria-labelledby="catTitle">
+    <form id="catForm" method="dialog" novalidate>
+      <h2 id="catTitle" data-i18n="cat.title">Neue Kategorie</h2>
+      <label for="catName" class="dialog-label" data-i18n="common.name">Name</label>
+      <input id="catName" type="text" maxlength="40" autocomplete="off" aria-describedby="catError">
+      <span class="dialog-label" id="catColorLbl" data-i18n="common.color">Farbe</span>
+      <div id="catColors" class="swatches" role="radiogroup" aria-labelledby="catColorLbl"></div>
+      <p id="catError" class="dialog-error" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close data-i18n="common.cancel">Abbrechen</button>
+        <button type="submit" class="btn btn-accent" data-i18n="common.create">Anlegen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog" class="dialog dialog-settings" aria-labelledby="settingsTitle">
+    <div class="settings-inner">
+      <div class="settings-head">
+        <h2 id="settingsTitle" data-i18n="settings.title">Einstellungen</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Schließen" title="Schließen (Esc)" data-i18n-aria="common.close" data-i18n-title="common.closeEsc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="settings-body">
+        <section class="settings-section">
+          <h3 data-i18n="settings.roots">Scan-Ordner</h3>
+          <p class="hint" data-i18n="settings.rootsHint">Jeder direkte Unterordner eines Scan-Ordners erscheint automatisch als Projekt.</p>
+          <ul id="rootList" class="set-list"></ul>
+          <p id="rootEmpty" class="hint warn" hidden data-i18n="settings.rootsEmpty">Kein Scan-Ordner eingerichtet: Es werden nur manuell hinzugefügte Projekte angezeigt.</p>
+          <form id="rootForm" class="path-input" novalidate>
+            <label class="visually-hidden" for="rootInput" data-i18n="settings.rootNew">Neuer Scan-Ordner</label>
+            <input id="rootInput" type="text" data-i18n-ph="settings.rootNewPh" placeholder="Pfad eines weiteren Scan-Ordners" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn" data-browse="rootInput" data-i18n="common.browse">Durchsuchen …</button>
+            <button type="submit" class="btn btn-accent" data-i18n="common.add">Hinzufügen</button>
+          </form>
+          <p id="rootError" class="dialog-error" aria-live="polite"></p>
+        </section>
+
+        <section class="settings-section">
+          <h3 data-i18n="settings.manual">Manuell hinzugefügte Projekte</h3>
+          <ul id="manualList" class="set-list"></ul>
+        </section>
+
+        <section class="settings-section">
+          <h3 data-i18n="settings.cats">Kategorien</h3>
+          <ul id="catEditList" class="set-list cat-edit-list"></ul>
+          <form id="catNewForm" class="cat-new" novalidate>
+            <label class="visually-hidden" for="catNewName" data-i18n="settings.catNewName">Name der neuen Kategorie</label>
+            <input id="catNewName" type="text" maxlength="40" data-i18n-ph="settings.catNewPh" placeholder="Neue Kategorie" autocomplete="off">
+            <div id="catNewColors" class="swatches" role="radiogroup" aria-label="Farbe der neuen Kategorie" data-i18n-aria="settings.catNewColor"></div>
+            <button type="submit" class="btn btn-accent" data-i18n="common.create">Anlegen</button>
+          </form>
+          <p id="catEditError" class="dialog-error" aria-live="polite"></p>
+        </section>
+
+        <section class="settings-section">
+          <h3 data-i18n="settings.data">Daten</h3>
+          <p class="hint" data-i18n="settings.dataHint">Scan-Ordner, Kategorien und alle Projektangaben als Datei sichern oder aus einer Sicherung zurückholen.</p>
+          <div class="set-actions">
+            <button type="button" id="exportBtn" class="btn" data-i18n="settings.export">Exportieren …</button>
+            <button type="button" id="importBtn" class="btn" data-i18n="settings.import">Importieren …</button>
+            <input type="file" id="importFile" accept=".json,application/json" hidden>
+          </div>
+          <p id="dataError" class="dialog-error" aria-live="polite"></p>
+        </section>
+
+        <section class="settings-section">
+          <h3><label for="langSelect" data-i18n="settings.lang">Sprache</label></h3>
+          <select id="langSelect" class="select">
+            <option value="auto" data-i18n="settings.langAuto">Wie das System</option>
+            <option value="de">Deutsch</option>
+            <option value="en">English</option>
+          </select>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="welcomeDialog" class="dialog dialog-wide" aria-labelledby="welcomeTitle">
+    <form id="welcomeForm" method="dialog" novalidate>
+      <h2 id="welcomeTitle" data-i18n="welcome.title">Willkommen bei ProjectDeck</h2>
+      <p class="dialog-text" data-i18n="welcome.text">Wo liegen deine Projekte? Jeder Unterordner des gewählten Ordners erscheint als Projekt. Weitere Ordner kannst du später in den Einstellungen hinzufügen.</p>
+      <div id="welcomeSuggest" class="welcome-suggest">
+        <span class="dialog-label" data-i18n="welcome.suggested">Vorschlag</span>
+        <p class="welcome-path"><span id="welcomeSuggestPath" class="set-path"></span> <span id="welcomeSuggestCount" class="hint"></span></p>
+        <div><button type="button" id="welcomeUseSuggest" class="btn btn-accent" data-i18n="welcome.useSuggest">Diesen Ordner verwenden</button></div>
+      </div>
+      <label for="welcomeInput" class="dialog-label" id="welcomeOtherLabel" data-i18n="welcome.other">Anderer Ordner</label>
+      <div class="path-input">
+        <input id="welcomeInput" type="text" autocomplete="off" spellcheck="false"
+               data-i18n-ph="welcome.pathPh" placeholder="z. B. D:\Projekte" aria-describedby="welcomeError">
+        <button type="button" class="btn" data-browse="welcomeInput" data-i18n="common.browse">Durchsuchen …</button>
+        <button type="submit" class="btn" id="welcomeUseOther" data-i18n="welcome.useOther">Verwenden</button>
+      </div>
+      <p id="welcomeError" class="dialog-error" aria-live="polite"></p>
+      <div class="dialog-actions welcome-actions">
+        <button type="button" id="welcomeImport" class="btn" data-i18n="welcome.import">Sicherung importieren …</button>
+        <button type="button" id="welcomeSkip" class="btn" data-i18n="welcome.skip">Überspringen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog" class="dialog" aria-labelledby="confirmTitle">
+    <form id="confirmForm" method="dialog">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText" class="dialog-text"></p>
+      <p id="confirmError" class="dialog-error" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" id="confirmCancel" class="btn" data-i18n="common.cancel">Abbrechen</button>
+        <button type="submit" id="confirmOk" class="btn btn-accent">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <script src="i18n/de.js"></script>
+  <script src="i18n/en.js"></script>
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

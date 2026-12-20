@@ -1,0 +1,23 @@
+# Cargo-Workspace von ProjectDeck
+#   core/       Backend ohne Tauri: Datenmodell, alle /api/-Endpunkte, Plattform-Funktionen.
+#               Enthält auch den Testserver (api-server), gegen den die Referenztests laufen.
+#   src-tauri/  das Programm: Fenster, Plugins, Befehl "api" -> core
+#
+# Build-Ausgabe außerhalb des Projektordners ablegen: vor dem Bauen
+#   CARGO_TARGET_DIR=C:\Users\<name>\.cargo-target   (lokale Einstellung, nicht im Repo)
+
+[workspace]
+members = ["core", "src-tauri"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.94"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

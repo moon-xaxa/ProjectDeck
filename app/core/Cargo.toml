@@ -1,0 +1,30 @@
+[package]
+name = "projectdeck-core"
+description = "Backend von ProjectDeck (ohne Fenster): Datenmodell und /api/-Endpunkte"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "projectdeck_core"
+
+# Testserver für die Referenztests (tests/api-test.mjs --rust); nicht Teil des Programms
+[[bin]]
+name = "api-server"
+required-features = ["dev-server"]
+
+[features]
+dev-server = ["dep:tiny_http"]
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+trash = "5"
+open = "5"
+tiny_http = { version = "0.12", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }

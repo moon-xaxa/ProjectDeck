@@ -1,0 +1,55 @@
+# Prüft jede Änderung: Rust-Tests und Referenztests der API (Windows, weil die Referenz Windows-Pfade
+# enthält) sowie ein Probe-Build des Programms auf allen drei Systemen.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './app -> target'
+      - name: Rust-Tests (Backend)
+        working-directory: app
+        run: cargo test -p projectdeck-core
+      - name: Testserver bauen
+        working-directory: app
+        run: cargo build -p projectdeck-core --features dev-server --bin api-server
+      - name: Referenztests gegen das Rust-Backend
+        run: node tests/api-test.mjs --rust
+      - name: Referenztests gegen den PowerShell-Server
+        run: node tests/api-test.mjs
+
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [windows-latest, macos-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Linux-Pakete
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './app -> target'
+      - name: Clippy (Programm und Backend)
+        working-directory: app
+        run: cargo clippy --workspace --all-targets --features projectdeck-core/dev-server -- -D warnings

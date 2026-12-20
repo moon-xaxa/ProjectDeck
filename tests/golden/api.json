@@ -1,0 +1,5149 @@
+[
+  {
+    "name": "ping",
+    "request": {
+      "method": "GET",
+      "path": "/api/ping"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "app": "projectdeck"
+      }
+    }
+  },
+  {
+    "name": "projekte: schnell, ohne Cache",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects?hidden=1&quick=1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\scan\\Alpha",
+            "name": "Alpha",
+            "path": "<TMP>\\scan\\Alpha",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": null,
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": true,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Beta",
+            "name": "Beta",
+            "path": "<TMP>\\scan\\Beta",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": null,
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": true,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Gamma",
+            "name": "Gamma",
+            "path": "<TMP>\\scan\\Gamma",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": null,
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": true,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 0,
+        "firstRun": true,
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [],
+          "hiddenPaths": [],
+          "categories": [],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "projekte: vollständig",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects?hidden=1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\scan\\Alpha",
+            "name": "Alpha",
+            "path": "<TMP>\\scan\\Alpha",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-02-01T08:30:00Z",
+            "lastModifiedFile": "README.md",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Beta",
+            "name": "Beta",
+            "path": "<TMP>\\scan\\Beta",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Gamma",
+            "name": "Gamma",
+            "path": "<TMP>\\scan\\Gamma",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-01-15T10:00:00Z",
+            "lastModifiedFile": "notes.txt",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 0,
+        "firstRun": true,
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [],
+          "hiddenPaths": [],
+          "categories": [],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "projekte: Cache, schnell",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects?hidden=1&quick=1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\scan\\Alpha",
+            "name": "Alpha",
+            "path": "<TMP>\\scan\\Alpha",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-02-01T08:30:00Z",
+            "lastModifiedFile": "README.md",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Beta",
+            "name": "Beta",
+            "path": "<TMP>\\scan\\Beta",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Gamma",
+            "name": "Gamma",
+            "path": "<TMP>\\scan\\Gamma",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-01-15T10:00:00Z",
+            "lastModifiedFile": "notes.txt",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 0,
+        "firstRun": true,
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [],
+          "hiddenPaths": [],
+          "categories": [],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "speichern: alle Felder",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "status": "aktiv",
+        "priority": "hoch",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "description": "  Beschreibung\tmit Tab  ",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "Beschreibung mit Tab",
+        "start": null,
+        "startExists": false,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "hoch",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": []
+      }
+    }
+  },
+  {
+    "name": "speichern: Kleinschreibung der ID egal",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\alpha",
+        "priority": "mittel"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "Beschreibung mit Tab",
+        "start": null,
+        "startExists": false,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "mittel",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": []
+      }
+    }
+  },
+  {
+    "name": "kategorien anlegen",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": [
+          {
+            "name": "Arbeit",
+            "color": "#e0a84f"
+          },
+          {
+            "name": "Privat",
+            "color": "#E07B5A"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        },
+        "changedProjects": 0
+      }
+    }
+  },
+  {
+    "name": "speichern: Kategorie (andere Schreibweise)",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "category": "arbeit"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Arbeit",
+        "description": "Beschreibung mit Tab",
+        "start": null,
+        "startExists": false,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "mittel",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": []
+      }
+    }
+  },
+  {
+    "name": "speichern: leere Deadline wird null",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "deadline": ""
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "name": "Beta",
+        "path": "<TMP>\\scan\\Beta",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": []
+      }
+    }
+  },
+  {
+    "name": "fehler: Status",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "status": "erledigt"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ungültiger Status. Erlaubt: idee, aktiv, pausiert, fertig.",
+        "code": "invalid_status"
+      }
+    }
+  },
+  {
+    "name": "fehler: Priorität",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "priority": "dringend"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ungültige Priorität. Erlaubt: hoch, mittel, niedrig.",
+        "code": "invalid_priority"
+      }
+    }
+  },
+  {
+    "name": "fehler: Deadline-Format",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "deadline": "31.12.2026"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ungültige Deadline. Erwartet: null oder JJJJ-MM-TT.",
+        "code": "invalid_deadline"
+      }
+    }
+  },
+  {
+    "name": "fehler: Deadline unmöglich",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "deadline": "2026-02-30"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ungültige Deadline. Erwartet: null oder JJJJ-MM-TT.",
+        "code": "invalid_deadline"
+      }
+    }
+  },
+  {
+    "name": "fehler: Notizen kein Text",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "notes": 5
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Notizen müssen Text sein.",
+        "code": "notes_not_text"
+      }
+    }
+  },
+  {
+    "name": "fehler: Notizen zu lang",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Notizen dürfen höchstens 20.000 Zeichen lang sein.",
+        "code": "notes_too_long",
+        "params": {
+          "max": 20000
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler: Beschreibung zu lang",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Beschreibung darf höchstens 200 Zeichen lang sein.",
+        "code": "desc_too_long",
+        "params": {
+          "max": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler: Kategorie unbekannt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "category": "Gibtsnicht"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Kategorie »Gibtsnicht« gibt es nicht.",
+        "code": "category_unknown",
+        "params": {
+          "name": "Gibtsnicht"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler: Kategorie kein Text",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "category": 3
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Kategorie muss Text oder null sein.",
+        "code": "category_not_text"
+      }
+    }
+  },
+  {
+    "name": "fehler: Links keine Liste",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "links": "x"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Links müssen eine Liste sein.",
+        "code": "links_not_list"
+      }
+    }
+  },
+  {
+    "name": "fehler: Link ohne Felder",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "links": [
+          "x"
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Jeder Link braucht Titel und URL.",
+        "code": "link_needs_fields"
+      }
+    }
+  },
+  {
+    "name": "fehler: Link-URL ungültig",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "links": [
+          {
+            "title": "a",
+            "url": "javascript:alert(1)"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ungültige URL »javascript:alert(1)«. Erlaubt sind http://, https:// und file:.",
+        "code": "link_invalid",
+        "params": {
+          "url": "javascript:alert(1)"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler: Link-Titel zu lang",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "links": [
+          {
+            "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "url": "https://a.b"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Link-Titel dürfen höchstens 200 Zeichen lang sein.",
+        "code": "link_title_too_long",
+        "params": {
+          "max": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler: zu viele Links",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "links": [
+          {
+            "title": "L0",
+            "url": "https://a.b/0"
+          },
+          {
+            "title": "L1",
+            "url": "https://a.b/1"
+          },
+          {
+            "title": "L2",
+            "url": "https://a.b/2"
+          },
+          {
+            "title": "L3",
+            "url": "https://a.b/3"
+          },
+          {
+            "title": "L4",
+            "url": "https://a.b/4"
+          },
+          {
+            "title": "L5",
+            "url": "https://a.b/5"
+          },
+          {
+            "title": "L6",
+            "url": "https://a.b/6"
+          },
+          {
+            "title": "L7",
+            "url": "https://a.b/7"
+          },
+          {
+            "title": "L8",
+            "url": "https://a.b/8"
+          },
+          {
+            "title": "L9",
+            "url": "https://a.b/9"
+          },
+          {
+            "title": "L10",
+            "url": "https://a.b/10"
+          },
+          {
+            "title": "L11",
+            "url": "https://a.b/11"
+          },
+          {
+            "title": "L12",
+            "url": "https://a.b/12"
+          },
+          {
+            "title": "L13",
+            "url": "https://a.b/13"
+          },
+          {
+            "title": "L14",
+            "url": "https://a.b/14"
+          },
+          {
+            "title": "L15",
+            "url": "https://a.b/15"
+          },
+          {
+            "title": "L16",
+            "url": "https://a.b/16"
+          },
+          {
+            "title": "L17",
+            "url": "https://a.b/17"
+          },
+          {
+            "title": "L18",
+            "url": "https://a.b/18"
+          },
+          {
+            "title": "L19",
+            "url": "https://a.b/19"
+          },
+          {
+            "title": "L20",
+            "url": "https://a.b/20"
+          },
+          {
+            "title": "L21",
+            "url": "https://a.b/21"
+          },
+          {
+            "title": "L22",
+            "url": "https://a.b/22"
+          },
+          {
+            "title": "L23",
+            "url": "https://a.b/23"
+          },
+          {
+            "title": "L24",
+            "url": "https://a.b/24"
+          },
+          {
+            "title": "L25",
+            "url": "https://a.b/25"
+          },
+          {
+            "title": "L26",
+            "url": "https://a.b/26"
+          },
+          {
+            "title": "L27",
+            "url": "https://a.b/27"
+          },
+          {
+            "title": "L28",
+            "url": "https://a.b/28"
+          },
+          {
+            "title": "L29",
+            "url": "https://a.b/29"
+          },
+          {
+            "title": "L30",
+            "url": "https://a.b/30"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Höchstens 30 Links pro Projekt.",
+        "code": "links_too_many",
+        "params": {
+          "max": 30
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler: unbekanntes Projekt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Gibtsnicht",
+        "status": "idee"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "Projekt wurde nicht gefunden. Bitte „Aktualisieren“ klicken.",
+        "code": "project_not_found"
+      }
+    }
+  },
+  {
+    "name": "fehler: Projekt-ID fehlt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "status": "idee"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Projekt-ID fehlt.",
+        "code": "project_id_missing"
+      }
+    }
+  },
+  {
+    "name": "todos: speichern",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "todos": [
+          {
+            "text": "  Erste\tAufgabe ",
+            "done": false
+          },
+          {
+            "text": "Zweite",
+            "done": true
+          },
+          {
+            "text": "Dritte ohne done"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Arbeit",
+        "description": "Beschreibung mit Tab",
+        "start": null,
+        "startExists": false,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "mittel",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": [
+          {
+            "text": "Erste Aufgabe",
+            "done": false
+          },
+          {
+            "text": "Zweite",
+            "done": true
+          },
+          {
+            "text": "Dritte ohne done",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "todos: bleiben beim Speichern anderer Felder",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "priority": "mittel"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Arbeit",
+        "description": "Beschreibung mit Tab",
+        "start": null,
+        "startExists": false,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "mittel",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": [
+          {
+            "text": "Erste Aufgabe",
+            "done": false
+          },
+          {
+            "text": "Zweite",
+            "done": true
+          },
+          {
+            "text": "Dritte ohne done",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "fehler todos: keine Liste",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "todos": "x"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "To-dos müssen eine Liste sein.",
+        "code": "todos_not_list"
+      }
+    }
+  },
+  {
+    "name": "fehler todos: Eintrag kein Objekt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "todos": [
+          "x"
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Jedes To-do braucht einen Text und „done“ (true/false).",
+        "code": "todo_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler todos: done kein Wahrheitswert",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "todos": [
+          {
+            "text": "a",
+            "done": "ja"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Jedes To-do braucht einen Text und „done“ (true/false).",
+        "code": "todo_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler todos: leerer Text",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "todos": [
+          {
+            "text": "   ",
+            "done": false
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ein To-do darf nicht leer sein.",
+        "code": "todo_empty"
+      }
+    }
+  },
+  {
+    "name": "fehler todos: Text zu lang",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "todos": [
+          {
+            "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "done": false
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ein To-do darf höchstens 300 Zeichen lang sein.",
+        "code": "todo_too_long",
+        "params": {
+          "max": 300
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler todos: zu viele",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "todos": [
+          {
+            "text": "T0",
+            "done": false
+          },
+          {
+            "text": "T1",
+            "done": false
+          },
+          {
+            "text": "T2",
+            "done": false
+          },
+          {
+            "text": "T3",
+            "done": false
+          },
+          {
+            "text": "T4",
+            "done": false
+          },
+          {
+            "text": "T5",
+            "done": false
+          },
+          {
+            "text": "T6",
+            "done": false
+          },
+          {
+            "text": "T7",
+            "done": false
+          },
+          {
+            "text": "T8",
+            "done": false
+          },
+          {
+            "text": "T9",
+            "done": false
+          },
+          {
+            "text": "T10",
+            "done": false
+          },
+          {
+            "text": "T11",
+            "done": false
+          },
+          {
+            "text": "T12",
+            "done": false
+          },
+          {
+            "text": "T13",
+            "done": false
+          },
+          {
+            "text": "T14",
+            "done": false
+          },
+          {
+            "text": "T15",
+            "done": false
+          },
+          {
+            "text": "T16",
+            "done": false
+          },
+          {
+            "text": "T17",
+            "done": false
+          },
+          {
+            "text": "T18",
+            "done": false
+          },
+          {
+            "text": "T19",
+            "done": false
+          },
+          {
+            "text": "T20",
+            "done": false
+          },
+          {
+            "text": "T21",
+            "done": false
+          },
+          {
+            "text": "T22",
+            "done": false
+          },
+          {
+            "text": "T23",
+            "done": false
+          },
+          {
+            "text": "T24",
+            "done": false
+          },
+          {
+            "text": "T25",
+            "done": false
+          },
+          {
+            "text": "T26",
+            "done": false
+          },
+          {
+            "text": "T27",
+            "done": false
+          },
+          {
+            "text": "T28",
+            "done": false
+          },
+          {
+            "text": "T29",
+            "done": false
+          },
+          {
+            "text": "T30",
+            "done": false
+          },
+          {
+            "text": "T31",
+            "done": false
+          },
+          {
+            "text": "T32",
+            "done": false
+          },
+          {
+            "text": "T33",
+            "done": false
+          },
+          {
+            "text": "T34",
+            "done": false
+          },
+          {
+            "text": "T35",
+            "done": false
+          },
+          {
+            "text": "T36",
+            "done": false
+          },
+          {
+            "text": "T37",
+            "done": false
+          },
+          {
+            "text": "T38",
+            "done": false
+          },
+          {
+            "text": "T39",
+            "done": false
+          },
+          {
+            "text": "T40",
+            "done": false
+          },
+          {
+            "text": "T41",
+            "done": false
+          },
+          {
+            "text": "T42",
+            "done": false
+          },
+          {
+            "text": "T43",
+            "done": false
+          },
+          {
+            "text": "T44",
+            "done": false
+          },
+          {
+            "text": "T45",
+            "done": false
+          },
+          {
+            "text": "T46",
+            "done": false
+          },
+          {
+            "text": "T47",
+            "done": false
+          },
+          {
+            "text": "T48",
+            "done": false
+          },
+          {
+            "text": "T49",
+            "done": false
+          },
+          {
+            "text": "T50",
+            "done": false
+          },
+          {
+            "text": "T51",
+            "done": false
+          },
+          {
+            "text": "T52",
+            "done": false
+          },
+          {
+            "text": "T53",
+            "done": false
+          },
+          {
+            "text": "T54",
+            "done": false
+          },
+          {
+            "text": "T55",
+            "done": false
+          },
+          {
+            "text": "T56",
+            "done": false
+          },
+          {
+            "text": "T57",
+            "done": false
+          },
+          {
+            "text": "T58",
+            "done": false
+          },
+          {
+            "text": "T59",
+            "done": false
+          },
+          {
+            "text": "T60",
+            "done": false
+          },
+          {
+            "text": "T61",
+            "done": false
+          },
+          {
+            "text": "T62",
+            "done": false
+          },
+          {
+            "text": "T63",
+            "done": false
+          },
+          {
+            "text": "T64",
+            "done": false
+          },
+          {
+            "text": "T65",
+            "done": false
+          },
+          {
+            "text": "T66",
+            "done": false
+          },
+          {
+            "text": "T67",
+            "done": false
+          },
+          {
+            "text": "T68",
+            "done": false
+          },
+          {
+            "text": "T69",
+            "done": false
+          },
+          {
+            "text": "T70",
+            "done": false
+          },
+          {
+            "text": "T71",
+            "done": false
+          },
+          {
+            "text": "T72",
+            "done": false
+          },
+          {
+            "text": "T73",
+            "done": false
+          },
+          {
+            "text": "T74",
+            "done": false
+          },
+          {
+            "text": "T75",
+            "done": false
+          },
+          {
+            "text": "T76",
+            "done": false
+          },
+          {
+            "text": "T77",
+            "done": false
+          },
+          {
+            "text": "T78",
+            "done": false
+          },
+          {
+            "text": "T79",
+            "done": false
+          },
+          {
+            "text": "T80",
+            "done": false
+          },
+          {
+            "text": "T81",
+            "done": false
+          },
+          {
+            "text": "T82",
+            "done": false
+          },
+          {
+            "text": "T83",
+            "done": false
+          },
+          {
+            "text": "T84",
+            "done": false
+          },
+          {
+            "text": "T85",
+            "done": false
+          },
+          {
+            "text": "T86",
+            "done": false
+          },
+          {
+            "text": "T87",
+            "done": false
+          },
+          {
+            "text": "T88",
+            "done": false
+          },
+          {
+            "text": "T89",
+            "done": false
+          },
+          {
+            "text": "T90",
+            "done": false
+          },
+          {
+            "text": "T91",
+            "done": false
+          },
+          {
+            "text": "T92",
+            "done": false
+          },
+          {
+            "text": "T93",
+            "done": false
+          },
+          {
+            "text": "T94",
+            "done": false
+          },
+          {
+            "text": "T95",
+            "done": false
+          },
+          {
+            "text": "T96",
+            "done": false
+          },
+          {
+            "text": "T97",
+            "done": false
+          },
+          {
+            "text": "T98",
+            "done": false
+          },
+          {
+            "text": "T99",
+            "done": false
+          },
+          {
+            "text": "T100",
+            "done": false
+          },
+          {
+            "text": "T101",
+            "done": false
+          },
+          {
+            "text": "T102",
+            "done": false
+          },
+          {
+            "text": "T103",
+            "done": false
+          },
+          {
+            "text": "T104",
+            "done": false
+          },
+          {
+            "text": "T105",
+            "done": false
+          },
+          {
+            "text": "T106",
+            "done": false
+          },
+          {
+            "text": "T107",
+            "done": false
+          },
+          {
+            "text": "T108",
+            "done": false
+          },
+          {
+            "text": "T109",
+            "done": false
+          },
+          {
+            "text": "T110",
+            "done": false
+          },
+          {
+            "text": "T111",
+            "done": false
+          },
+          {
+            "text": "T112",
+            "done": false
+          },
+          {
+            "text": "T113",
+            "done": false
+          },
+          {
+            "text": "T114",
+            "done": false
+          },
+          {
+            "text": "T115",
+            "done": false
+          },
+          {
+            "text": "T116",
+            "done": false
+          },
+          {
+            "text": "T117",
+            "done": false
+          },
+          {
+            "text": "T118",
+            "done": false
+          },
+          {
+            "text": "T119",
+            "done": false
+          },
+          {
+            "text": "T120",
+            "done": false
+          },
+          {
+            "text": "T121",
+            "done": false
+          },
+          {
+            "text": "T122",
+            "done": false
+          },
+          {
+            "text": "T123",
+            "done": false
+          },
+          {
+            "text": "T124",
+            "done": false
+          },
+          {
+            "text": "T125",
+            "done": false
+          },
+          {
+            "text": "T126",
+            "done": false
+          },
+          {
+            "text": "T127",
+            "done": false
+          },
+          {
+            "text": "T128",
+            "done": false
+          },
+          {
+            "text": "T129",
+            "done": false
+          },
+          {
+            "text": "T130",
+            "done": false
+          },
+          {
+            "text": "T131",
+            "done": false
+          },
+          {
+            "text": "T132",
+            "done": false
+          },
+          {
+            "text": "T133",
+            "done": false
+          },
+          {
+            "text": "T134",
+            "done": false
+          },
+          {
+            "text": "T135",
+            "done": false
+          },
+          {
+            "text": "T136",
+            "done": false
+          },
+          {
+            "text": "T137",
+            "done": false
+          },
+          {
+            "text": "T138",
+            "done": false
+          },
+          {
+            "text": "T139",
+            "done": false
+          },
+          {
+            "text": "T140",
+            "done": false
+          },
+          {
+            "text": "T141",
+            "done": false
+          },
+          {
+            "text": "T142",
+            "done": false
+          },
+          {
+            "text": "T143",
+            "done": false
+          },
+          {
+            "text": "T144",
+            "done": false
+          },
+          {
+            "text": "T145",
+            "done": false
+          },
+          {
+            "text": "T146",
+            "done": false
+          },
+          {
+            "text": "T147",
+            "done": false
+          },
+          {
+            "text": "T148",
+            "done": false
+          },
+          {
+            "text": "T149",
+            "done": false
+          },
+          {
+            "text": "T150",
+            "done": false
+          },
+          {
+            "text": "T151",
+            "done": false
+          },
+          {
+            "text": "T152",
+            "done": false
+          },
+          {
+            "text": "T153",
+            "done": false
+          },
+          {
+            "text": "T154",
+            "done": false
+          },
+          {
+            "text": "T155",
+            "done": false
+          },
+          {
+            "text": "T156",
+            "done": false
+          },
+          {
+            "text": "T157",
+            "done": false
+          },
+          {
+            "text": "T158",
+            "done": false
+          },
+          {
+            "text": "T159",
+            "done": false
+          },
+          {
+            "text": "T160",
+            "done": false
+          },
+          {
+            "text": "T161",
+            "done": false
+          },
+          {
+            "text": "T162",
+            "done": false
+          },
+          {
+            "text": "T163",
+            "done": false
+          },
+          {
+            "text": "T164",
+            "done": false
+          },
+          {
+            "text": "T165",
+            "done": false
+          },
+          {
+            "text": "T166",
+            "done": false
+          },
+          {
+            "text": "T167",
+            "done": false
+          },
+          {
+            "text": "T168",
+            "done": false
+          },
+          {
+            "text": "T169",
+            "done": false
+          },
+          {
+            "text": "T170",
+            "done": false
+          },
+          {
+            "text": "T171",
+            "done": false
+          },
+          {
+            "text": "T172",
+            "done": false
+          },
+          {
+            "text": "T173",
+            "done": false
+          },
+          {
+            "text": "T174",
+            "done": false
+          },
+          {
+            "text": "T175",
+            "done": false
+          },
+          {
+            "text": "T176",
+            "done": false
+          },
+          {
+            "text": "T177",
+            "done": false
+          },
+          {
+            "text": "T178",
+            "done": false
+          },
+          {
+            "text": "T179",
+            "done": false
+          },
+          {
+            "text": "T180",
+            "done": false
+          },
+          {
+            "text": "T181",
+            "done": false
+          },
+          {
+            "text": "T182",
+            "done": false
+          },
+          {
+            "text": "T183",
+            "done": false
+          },
+          {
+            "text": "T184",
+            "done": false
+          },
+          {
+            "text": "T185",
+            "done": false
+          },
+          {
+            "text": "T186",
+            "done": false
+          },
+          {
+            "text": "T187",
+            "done": false
+          },
+          {
+            "text": "T188",
+            "done": false
+          },
+          {
+            "text": "T189",
+            "done": false
+          },
+          {
+            "text": "T190",
+            "done": false
+          },
+          {
+            "text": "T191",
+            "done": false
+          },
+          {
+            "text": "T192",
+            "done": false
+          },
+          {
+            "text": "T193",
+            "done": false
+          },
+          {
+            "text": "T194",
+            "done": false
+          },
+          {
+            "text": "T195",
+            "done": false
+          },
+          {
+            "text": "T196",
+            "done": false
+          },
+          {
+            "text": "T197",
+            "done": false
+          },
+          {
+            "text": "T198",
+            "done": false
+          },
+          {
+            "text": "T199",
+            "done": false
+          },
+          {
+            "text": "T200",
+            "done": false
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Höchstens 200 To-dos pro Projekt.",
+        "code": "todos_too_many",
+        "params": {
+          "max": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "todos: leere Liste",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "todos": []
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "name": "Beta",
+        "path": "<TMP>\\scan\\Beta",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": []
+      }
+    }
+  },
+  {
+    "name": "todos: ein einziger Eintrag bleibt eine Liste",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "todos": [
+          {
+            "text": "Nur eine",
+            "done": false
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "name": "Beta",
+        "path": "<TMP>\\scan\\Beta",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": [
+          {
+            "text": "Nur eine",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "todos: ein Eintrag nach dem Neuladen",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects?hidden=1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\scan\\Alpha",
+            "name": "Alpha",
+            "path": "<TMP>\\scan\\Alpha",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": "Arbeit",
+            "description": "Beschreibung mit Tab",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-02-01T08:30:00Z",
+            "lastModifiedFile": "README.md",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "aktiv",
+            "priority": "mittel",
+            "deadline": "2026-12-31",
+            "notes": "Notiz\nZeile 2",
+            "links": [
+              {
+                "title": "Doku",
+                "url": "https://example.com/doku"
+              },
+              {
+                "title": "",
+                "url": "file:///C:/x"
+              }
+            ],
+            "todos": [
+              {
+                "text": "Erste Aufgabe",
+                "done": false
+              },
+              {
+                "text": "Zweite",
+                "done": true
+              },
+              {
+                "text": "Dritte ohne done",
+                "done": false
+              }
+            ]
+          },
+          {
+            "id": "<TMP>\\scan\\Beta",
+            "name": "Beta",
+            "path": "<TMP>\\scan\\Beta",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": [
+              {
+                "text": "Nur eine",
+                "done": false
+              }
+            ]
+          },
+          {
+            "id": "<TMP>\\scan\\Gamma",
+            "name": "Gamma",
+            "path": "<TMP>\\scan\\Gamma",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-01-15T10:00:00Z",
+            "lastModifiedFile": "notes.txt",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 0,
+        "firstRun": false,
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "start: Datei",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": {
+          "type": "file",
+          "value": ".\\start.bat"
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Arbeit",
+        "description": "Beschreibung mit Tab",
+        "start": {
+          "type": "file",
+          "value": "start.bat"
+        },
+        "startExists": true,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "mittel",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": [
+          {
+            "text": "Erste Aufgabe",
+            "done": false
+          },
+          {
+            "text": "Zweite",
+            "done": true
+          },
+          {
+            "text": "Dritte ohne done",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "start: Datei mit Schrägstrich",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": {
+          "type": "file",
+          "value": "scripts/run.ps1"
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Arbeit",
+        "description": "Beschreibung mit Tab",
+        "start": {
+          "type": "file",
+          "value": "scripts\\run.ps1"
+        },
+        "startExists": true,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "mittel",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": [
+          {
+            "text": "Erste Aufgabe",
+            "done": false
+          },
+          {
+            "text": "Zweite",
+            "done": true
+          },
+          {
+            "text": "Dritte ohne done",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "start: absoluter Pfad im Projekt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": {
+          "type": "file",
+          "value": "<TMP>\\scan\\Alpha\\start.bat"
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Arbeit",
+        "description": "Beschreibung mit Tab",
+        "start": {
+          "type": "file",
+          "value": "start.bat"
+        },
+        "startExists": true,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "mittel",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": [
+          {
+            "text": "Erste Aufgabe",
+            "done": false
+          },
+          {
+            "text": "Zweite",
+            "done": true
+          },
+          {
+            "text": "Dritte ohne done",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "start: Webadresse",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": {
+          "type": "url",
+          "value": "http://localhost:3000"
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Arbeit",
+        "description": "Beschreibung mit Tab",
+        "start": {
+          "type": "url",
+          "value": "http://localhost:3000"
+        },
+        "startExists": true,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "mittel",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": [
+          {
+            "text": "Erste Aufgabe",
+            "done": false
+          },
+          {
+            "text": "Zweite",
+            "done": true
+          },
+          {
+            "text": "Dritte ohne done",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "start: keins",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": null
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "name": "Alpha",
+        "path": "<TMP>\\scan\\Alpha",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Arbeit",
+        "description": "Beschreibung mit Tab",
+        "start": null,
+        "startExists": false,
+        "lastModified": "2026-02-01T08:30:00Z",
+        "lastModifiedFile": "README.md",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "aktiv",
+        "priority": "mittel",
+        "deadline": "2026-12-31",
+        "notes": "Notiz\nZeile 2",
+        "links": [
+          {
+            "title": "Doku",
+            "url": "https://example.com/doku"
+          },
+          {
+            "title": "",
+            "url": "file:///C:/x"
+          }
+        ],
+        "todos": [
+          {
+            "text": "Erste Aufgabe",
+            "done": false
+          },
+          {
+            "text": "Zweite",
+            "done": true
+          },
+          {
+            "text": "Dritte ohne done",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "fehler start: außerhalb",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": {
+          "type": "file",
+          "value": "..\\Gamma\\notes.txt"
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Startziel: Die Datei muss innerhalb des Projektordners liegen.",
+        "code": "start_outside_project"
+      }
+    }
+  },
+  {
+    "name": "fehler start: absoluter Pfad außerhalb",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": {
+          "type": "file",
+          "value": "<TMP>\\scan\\Gamma\\notes.txt"
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Startziel: Die Datei muss innerhalb des Projektordners liegen.",
+        "code": "start_outside_project"
+      }
+    }
+  },
+  {
+    "name": "fehler start: Datei fehlt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": {
+          "type": "file",
+          "value": "gibtsnicht.bat"
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Startziel: Die Datei »gibtsnicht.bat« gibt es im Projekt nicht.",
+        "code": "start_file_missing",
+        "params": {
+          "file": "gibtsnicht.bat"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler start: Webadresse ungültig",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": {
+          "type": "url",
+          "value": "ftp://x"
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Startziel: Bitte eine Webadresse mit http:// oder https:// angeben.",
+        "code": "start_url_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler start: Typ",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": {
+          "type": "app",
+          "value": "x"
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Startziel: Typ muss file, url oder none sein.",
+        "code": "start_type_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler start: Format",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "start": "start.bat"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Startziel: ungültiges Format.",
+        "code": "start_format"
+      }
+    }
+  },
+  {
+    "name": "start-kandidaten",
+    "request": {
+      "method": "GET",
+      "path": "/api/start-candidates?id=%3CTMP%3E%5Cscan%5CAlpha"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "candidates": [
+          "start.bat",
+          "scripts\\run.ps1"
+        ]
+      }
+    }
+  },
+  {
+    "name": "start-kandidaten: unbekanntes Projekt",
+    "request": {
+      "method": "GET",
+      "path": "/api/start-candidates?id=%3CTMP%3E%5Cscan%5CGibtsnicht"
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "Projekt wurde nicht gefunden. Bitte „Aktualisieren“ klicken.",
+        "code": "project_not_found"
+      }
+    }
+  },
+  {
+    "name": "anlegen",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "Neu 1"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": "<TMP>\\scan\\Neu 1",
+        "name": "Neu 1",
+        "path": "<TMP>\\scan\\Neu 1",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": []
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: gibt es schon",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "neu 1"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": "Ein Ordner »neu 1« existiert bereits in »<TMP>\\scan«.",
+        "code": "folder_exists",
+        "params": {
+          "name": "neu 1",
+          "root": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: leer",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "  "
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Bitte einen Projektnamen eingeben.",
+        "code": "name_empty"
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: Zeichen",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "a/b"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Diese Zeichen sind nicht erlaubt: < > : \" / \\ | ? *",
+        "code": "name_chars"
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: Punkt vorne",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": ".x"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Der Name darf nicht mit einem Punkt beginnen (solche Ordner werden ausgeblendet).",
+        "code": "name_dot"
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: Punkt hinten",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "x."
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Der Name darf nicht mit Punkt oder Leerzeichen enden.",
+        "code": "name_end"
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: reserviert",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "con.txt"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Dieser Name ist unter Windows reserviert.",
+        "code": "name_reserved"
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: zu lang",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Der Name darf höchstens 100 Zeichen lang sein.",
+        "code": "name_long"
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: kein Text",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": 5
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Der Name muss Text sein.",
+        "code": "name_not_text"
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: Scan-Ordner unbekannt",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "Neu 2",
+        "root": "<TMP>\\extern"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Dieser Scan-Ordner ist nicht eingerichtet.",
+        "code": "scan_root_unknown"
+      }
+    }
+  },
+  {
+    "name": "ausblenden",
+    "request": {
+      "method": "POST",
+      "path": "/api/project/hide",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "hidden": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "name": "Beta",
+        "path": "<TMP>\\scan\\Beta",
+        "source": "scan",
+        "missing": false,
+        "hidden": true,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": [
+          {
+            "text": "Nur eine",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "projekte ohne ausgeblendete",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\scan\\Alpha",
+            "name": "Alpha",
+            "path": "<TMP>\\scan\\Alpha",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": "Arbeit",
+            "description": "Beschreibung mit Tab",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-02-01T08:30:00Z",
+            "lastModifiedFile": "README.md",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "aktiv",
+            "priority": "mittel",
+            "deadline": "2026-12-31",
+            "notes": "Notiz\nZeile 2",
+            "links": [
+              {
+                "title": "Doku",
+                "url": "https://example.com/doku"
+              },
+              {
+                "title": "",
+                "url": "file:///C:/x"
+              }
+            ],
+            "todos": [
+              {
+                "text": "Erste Aufgabe",
+                "done": false
+              },
+              {
+                "text": "Zweite",
+                "done": true
+              },
+              {
+                "text": "Dritte ohne done",
+                "done": false
+              }
+            ]
+          },
+          {
+            "id": "<TMP>\\scan\\Gamma",
+            "name": "Gamma",
+            "path": "<TMP>\\scan\\Gamma",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-01-15T10:00:00Z",
+            "lastModifiedFile": "notes.txt",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Neu 1",
+            "name": "Neu 1",
+            "path": "<TMP>\\scan\\Neu 1",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 1,
+        "firstRun": false,
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [],
+          "hiddenPaths": [
+            "<TMP>\\scan\\Beta"
+          ],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "einblenden",
+    "request": {
+      "method": "POST",
+      "path": "/api/project/hide",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "hidden": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "name": "Beta",
+        "path": "<TMP>\\scan\\Beta",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": [
+          {
+            "text": "Nur eine",
+            "done": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "fehler ausblenden: kein bool",
+    "request": {
+      "method": "POST",
+      "path": "/api/project/hide",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "hidden": "ja"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "„hidden“ muss true oder false sein.",
+        "code": "hidden_not_bool"
+      }
+    }
+  },
+  {
+    "name": "manuell hinzufügen",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "\"<TMP>\\extern\\Extern\"",
+        "category": "Privat",
+        "description": "Extern\nzwei Zeilen"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": "<TMP>\\extern\\Extern",
+        "name": "Extern",
+        "path": "<TMP>\\extern\\Extern",
+        "source": "manual",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Privat",
+        "description": "Extern zwei Zeilen",
+        "start": null,
+        "startExists": false,
+        "lastModified": "2026-01-15T10:00:00Z",
+        "lastModifiedFile": "index.html",
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": []
+      }
+    }
+  },
+  {
+    "name": "fehler manuell: schon da",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "<TMP>\\extern\\Extern"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": "Dieser Ordner ist schon im Dashboard.",
+        "code": "already_in_dashboard",
+        "params": {
+          "via": "manual",
+          "hidden": false
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler manuell: über Scan-Ordner da",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "<TMP>\\scan\\Alpha"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": "Dieser Ordner ist schon im Dashboard (über den Scan-Ordner).",
+        "code": "already_in_dashboard",
+        "params": {
+          "via": "scan",
+          "hidden": false
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler manuell: relativ",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "relativ\\pfad"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Bitte einen vollständigen Pfad angeben, z. B. D:\\Projekte\\Mein Projekt.",
+        "code": "path_not_absolute"
+      }
+    }
+  },
+  {
+    "name": "fehler manuell: leer",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": ""
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Bitte einen Pfad eingeben.",
+        "code": "path_required"
+      }
+    }
+  },
+  {
+    "name": "fehler manuell: Laufwerk",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "C:\\"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ein ganzes Laufwerk (z. B. C:\\) kann nicht hinzugefügt werden. Bitte einen Ordner darin wählen.",
+        "code": "path_is_drive"
+      }
+    }
+  },
+  {
+    "name": "fehler manuell: Systemordner",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "C:\\Windows\\System32"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Systemordner (Windows, Programme) können nicht hinzugefügt werden.",
+        "code": "path_system"
+      }
+    }
+  },
+  {
+    "name": "fehler manuell: fehlt",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "<TMP>\\extern\\Gibtsnicht"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "Der Ordner »<TMP>\\extern\\Gibtsnicht« wurde nicht gefunden.",
+        "code": "folder_not_found",
+        "params": {
+          "path": "<TMP>\\extern\\Gibtsnicht"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler manuell: Kategorie unbekannt",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "<TMP>\\extern\\Extern3",
+        "category": "Nix"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Kategorie »Nix« gibt es nicht.",
+        "code": "category_unknown",
+        "params": {
+          "name": "Nix"
+        }
+      }
+    }
+  },
+  {
+    "name": "pfad ändern",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual/relocate",
+      "body": {
+        "id": "<TMP>\\extern\\Extern",
+        "path": "<TMP>\\extern\\Extern2"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\extern\\Extern2",
+        "name": "Extern2",
+        "path": "<TMP>\\extern\\Extern2",
+        "source": "manual",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Privat",
+        "description": "Extern zwei Zeilen",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": []
+      }
+    }
+  },
+  {
+    "name": "fehler pfad ändern: derselbe",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual/relocate",
+      "body": {
+        "id": "<TMP>\\extern\\Extern2",
+        "path": "<TMP>\\extern\\Extern2"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Das ist derselbe Pfad.",
+        "code": "relocate_same"
+      }
+    }
+  },
+  {
+    "name": "fehler pfad ändern: Scan-Projekt",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual/relocate",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "path": "<TMP>\\extern\\Extern3"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Nur bei manuell hinzugefügten Projekten lässt sich der Pfad ändern.",
+        "code": "relocate_not_manual"
+      }
+    }
+  },
+  {
+    "name": "fehler pfad ändern: Ziel schon da",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual/relocate",
+      "body": {
+        "id": "<TMP>\\extern\\Extern2",
+        "path": "<TMP>\\scan\\Alpha"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": "Dieser Ordner ist schon im Dashboard.",
+        "code": "relocate_exists"
+      }
+    }
+  },
+  {
+    "name": "fehler entfernen: Scan-Projekt",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual/remove",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Nur manuell hinzugefügte Projekte können aus dem Dashboard entfernt werden. Projekte aus Scan-Ordnern lassen sich ausblenden.",
+        "code": "remove_not_manual"
+      }
+    }
+  },
+  {
+    "name": "entfernen",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual/remove",
+      "body": {
+        "id": "<TMP>\\extern\\Extern2"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "<TMP>\\extern\\Extern2"
+      }
+    }
+  },
+  {
+    "name": "manuell: Metadaten von früher bleiben",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "<TMP>\\extern\\Extern2"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": "<TMP>\\extern\\Extern2",
+        "name": "Extern2",
+        "path": "<TMP>\\extern\\Extern2",
+        "source": "manual",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": "Privat",
+        "description": "Extern zwei Zeilen",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": []
+      }
+    }
+  },
+  {
+    "name": "fehler löschen: manuelles Projekt",
+    "request": {
+      "method": "POST",
+      "path": "/api/project/delete",
+      "body": {
+        "id": "<TMP>\\extern\\Extern2"
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "error": "Manuell hinzugefügte Projekte werden nicht gelöscht, nur aus dem Dashboard entfernt.",
+        "code": "delete_manual"
+      }
+    }
+  },
+  {
+    "name": "fehler löschen: unbekannt",
+    "request": {
+      "method": "POST",
+      "path": "/api/project/delete",
+      "body": {
+        "id": "<TMP>\\scan\\Gibtsnicht"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "Projekt wurde nicht gefunden. Bitte „Aktualisieren“ klicken.",
+        "code": "project_not_found"
+      }
+    }
+  },
+  {
+    "name": "scan-ordner: zweiter dazu",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": [
+          "<TMP>\\scan",
+          "<TMP>\\scan2\\"
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan",
+            "<TMP>\\scan2"
+          ],
+          "manualPaths": [
+            "<TMP>\\extern\\Extern2"
+          ],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "projekte mit zwei Scan-Ordnern",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects?hidden=1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\scan\\Alpha",
+            "name": "Alpha",
+            "path": "<TMP>\\scan\\Alpha",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": "Arbeit",
+            "description": "Beschreibung mit Tab",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-02-01T08:30:00Z",
+            "lastModifiedFile": "README.md",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "aktiv",
+            "priority": "mittel",
+            "deadline": "2026-12-31",
+            "notes": "Notiz\nZeile 2",
+            "links": [
+              {
+                "title": "Doku",
+                "url": "https://example.com/doku"
+              },
+              {
+                "title": "",
+                "url": "file:///C:/x"
+              }
+            ],
+            "todos": [
+              {
+                "text": "Erste Aufgabe",
+                "done": false
+              },
+              {
+                "text": "Zweite",
+                "done": true
+              },
+              {
+                "text": "Dritte ohne done",
+                "done": false
+              }
+            ]
+          },
+          {
+            "id": "<TMP>\\scan\\Beta",
+            "name": "Beta",
+            "path": "<TMP>\\scan\\Beta",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": [
+              {
+                "text": "Nur eine",
+                "done": false
+              }
+            ]
+          },
+          {
+            "id": "<TMP>\\scan\\Gamma",
+            "name": "Gamma",
+            "path": "<TMP>\\scan\\Gamma",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-01-15T10:00:00Z",
+            "lastModifiedFile": "notes.txt",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Neu 1",
+            "name": "Neu 1",
+            "path": "<TMP>\\scan\\Neu 1",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan2\\Delta",
+            "name": "Delta",
+            "path": "<TMP>\\scan2\\Delta",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-01-15T10:00:00Z",
+            "lastModifiedFile": "main.rs",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\extern\\Extern2",
+            "name": "Extern2",
+            "path": "<TMP>\\extern\\Extern2",
+            "source": "manual",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": "Privat",
+            "description": "Extern zwei Zeilen",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 0,
+        "firstRun": false,
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan",
+            "<TMP>\\scan2"
+          ],
+          "manualPaths": [
+            "<TMP>\\extern\\Extern2"
+          ],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler scan-ordner: doppelt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": [
+          "<TMP>\\scan",
+          "<TMP>\\SCAN"
+        ]
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": "Der Scan-Ordner »<TMP>\\scan« ist bereits enthalten.",
+        "code": "scanroot_duplicate",
+        "params": {
+          "path": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler scan-ordner: keine Liste",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": "<TMP>\\scan"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "„scanRoots“ muss eine Liste sein.",
+        "code": "scanroots_not_list"
+      }
+    }
+  },
+  {
+    "name": "fehler scan-ordner: kein Pfad",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": [
+          5
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Jeder Scan-Ordner muss ein Pfad sein.",
+        "code": "scanroot_not_path"
+      }
+    }
+  },
+  {
+    "name": "fehler scan-ordner: fehlt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": [
+          "<TMP>\\gibtsnicht"
+        ]
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "Der Ordner »<TMP>\\gibtsnicht« wurde nicht gefunden.",
+        "code": "folder_not_found",
+        "params": {
+          "path": "<TMP>\\gibtsnicht"
+        }
+      }
+    }
+  },
+  {
+    "name": "scan-ordner: keiner",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": []
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "settings": {
+          "scanRoots": [],
+          "manualPaths": [
+            "<TMP>\\extern\\Extern2"
+          ],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: kein Scan-Ordner",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "Neu 3"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Es ist kein Scan-Ordner eingerichtet. Bitte zuerst in den Einstellungen einen hinzufügen.",
+        "code": "no_scan_root"
+      }
+    }
+  },
+  {
+    "name": "projekte ohne Scan-Ordner",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects?hidden=1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\extern\\Extern2",
+            "name": "Extern2",
+            "path": "<TMP>\\extern\\Extern2",
+            "source": "manual",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": "Privat",
+            "description": "Extern zwei Zeilen",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 0,
+        "firstRun": false,
+        "settings": {
+          "scanRoots": [],
+          "manualPaths": [
+            "<TMP>\\extern\\Extern2"
+          ],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "scan-ordner: wieder da",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": [
+          "<TMP>\\scan"
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [
+            "<TMP>\\extern\\Extern2"
+          ],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "kategorie umbenennen",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": [
+          {
+            "name": "Job",
+            "color": "#e0a84f",
+            "from": "Arbeit"
+          },
+          {
+            "name": "Privat",
+            "color": "#e07b5a"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [
+            "<TMP>\\extern\\Extern2"
+          ],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Job",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        },
+        "changedProjects": 1
+      }
+    }
+  },
+  {
+    "name": "kategorie löschen",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": [
+          {
+            "name": "Job",
+            "color": "#e0a84f"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [
+            "<TMP>\\extern\\Extern2"
+          ],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Job",
+              "color": "#e0a84f"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        },
+        "changedProjects": 1
+      }
+    }
+  },
+  {
+    "name": "fehler kategorie: reserviert",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": [
+          {
+            "name": "alle",
+            "color": "#e0a84f"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Der Name »alle« ist reserviert.",
+        "code": "category_reserved",
+        "params": {
+          "name": "alle"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler kategorie: doppelt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": [
+          {
+            "name": "A",
+            "color": "#e0a84f"
+          },
+          {
+            "name": "a",
+            "color": "#e07b5a"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": "Die Kategorie »a« gibt es schon.",
+        "code": "category_exists",
+        "params": {
+          "name": "a"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler kategorie: Farbe",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": [
+          {
+            "name": "A",
+            "color": "#000000"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Bitte eine Farbe aus der Palette wählen.",
+        "code": "category_color_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler kategorie: Name zu lang",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": [
+          {
+            "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "color": "#e0a84f"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Kategorienamen müssen 1 bis 40 Zeichen lang sein.",
+        "code": "category_name_length",
+        "params": {
+          "max": 40
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler kategorie: keine Liste",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": {}
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "„categories“ muss eine Liste sein.",
+        "code": "categories_not_list"
+      }
+    }
+  },
+  {
+    "name": "fehler kategorie: ohne Felder",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": [
+          "A"
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Jede Kategorie braucht Name und Farbe.",
+        "code": "category_needs_fields"
+      }
+    }
+  },
+  {
+    "name": "fehler öffnen: Ziel unbekannt",
+    "request": {
+      "method": "POST",
+      "path": "/api/open",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "target": "drucker"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Unbekanntes Ziel. Erlaubt: folder, vscode, link, start.",
+        "code": "open_target_unknown"
+      }
+    }
+  },
+  {
+    "name": "fehler öffnen: Link nicht gespeichert",
+    "request": {
+      "method": "POST",
+      "path": "/api/open",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "target": "link",
+        "url": "https://evil.example"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Dieser Link ist im Projekt nicht gespeichert.",
+        "code": "link_unknown"
+      }
+    }
+  },
+  {
+    "name": "fehler öffnen: kein Startziel",
+    "request": {
+      "method": "POST",
+      "path": "/api/open",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha",
+        "target": "start"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Für dieses Projekt ist kein Startziel eingestellt.",
+        "code": "start_none"
+      }
+    }
+  },
+  {
+    "name": "fehler öffnen: Projekt unbekannt",
+    "request": {
+      "method": "POST",
+      "path": "/api/open",
+      "body": {
+        "id": "<TMP>\\x",
+        "target": "folder"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "Projekt wurde nicht gefunden. Bitte „Aktualisieren“ klicken.",
+        "code": "project_not_found"
+      }
+    }
+  },
+  {
+    "name": "fehler: unbekannter Pfad",
+    "request": {
+      "method": "GET",
+      "path": "/api/gibtsnicht"
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": "Unbekannter API-Pfad.",
+        "code": "unknown_api"
+      }
+    }
+  },
+  {
+    "name": "fehler: Methode",
+    "request": {
+      "method": "POST",
+      "path": "/index.html",
+      "body": {}
+    },
+    "response": {
+      "status": 405,
+      "body": {
+        "error": "Methode nicht erlaubt.",
+        "code": "method_not_allowed"
+      }
+    }
+  },
+  {
+    "name": "fehler: Content-Type",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project"
+    },
+    "response": {
+      "status": 415,
+      "body": {
+        "error": "Content-Type muss application/json sein.",
+        "code": "content_type"
+      }
+    }
+  },
+  {
+    "name": "fehler: fremde Herkunft",
+    "request": {
+      "method": "GET",
+      "path": "/api/ping"
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "error": "Fremde Herkunft nicht erlaubt.",
+        "code": "forbidden_origin"
+      }
+    }
+  },
+  {
+    "name": "fehler: kein JSON",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project"
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ungültiges JSON.",
+        "code": "invalid_json"
+      }
+    }
+  },
+  {
+    "name": "fehler: kein Objekt",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": [
+        1,
+        2
+      ]
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Es wird ein JSON-Objekt erwartet.",
+        "code": "expected_object"
+      }
+    }
+  },
+  {
+    "name": "statisch: Startseite",
+    "request": {
+      "method": "GET",
+      "path": "/"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "contentType": "text/html",
+        "length": "nicht leer"
+      }
+    }
+  },
+  {
+    "name": "statisch: verboten",
+    "request": {
+      "method": "GET",
+      "path": "/../server.ps1"
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "contentType": "text/plain",
+        "length": "nicht leer"
+      }
+    }
+  },
+  {
+    "name": "export",
+    "request": {
+      "method": "GET",
+      "path": "/api/export"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "app": "projectdeck",
+        "exportedAt": "<ZEIT>",
+        "data": {
+          "version": 2,
+          "settings": {
+            "scanRoots": [
+              "<TMP>\\scan"
+            ],
+            "manualPaths": [
+              "<TMP>\\extern\\Extern2"
+            ],
+            "hiddenPaths": [],
+            "categories": [
+              {
+                "name": "Job",
+                "color": "#e0a84f"
+              }
+            ]
+          },
+          "projects": {
+            "<TMP>\\extern\\Extern2": {
+              "category": null,
+              "description": "Extern zwei Zeilen",
+              "status": "idee",
+              "priority": "mittel",
+              "deadline": null,
+              "notes": "",
+              "links": [],
+              "todos": [],
+              "start": null,
+              "updatedAt": "<ZEIT>"
+            },
+            "<TMP>\\scan\\Alpha": {
+              "category": "Job",
+              "description": "Beschreibung mit Tab",
+              "status": "aktiv",
+              "priority": "mittel",
+              "deadline": "2026-12-31",
+              "notes": "Notiz\nZeile 2",
+              "links": [
+                {
+                  "title": "Doku",
+                  "url": "https://example.com/doku"
+                },
+                {
+                  "title": "",
+                  "url": "file:///C:/x"
+                }
+              ],
+              "todos": [
+                {
+                  "text": "Erste Aufgabe",
+                  "done": false
+                },
+                {
+                  "text": "Zweite",
+                  "done": true
+                },
+                {
+                  "text": "Dritte ohne done",
+                  "done": false
+                }
+              ],
+              "start": null,
+              "updatedAt": "<ZEIT>"
+            },
+            "<TMP>\\scan\\Beta": {
+              "category": null,
+              "description": "",
+              "status": "idee",
+              "priority": "mittel",
+              "deadline": null,
+              "notes": "",
+              "links": [],
+              "todos": [
+                {
+                  "text": "Nur eine",
+                  "done": false
+                }
+              ],
+              "start": null,
+              "updatedAt": "<ZEIT>"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler import: andere App",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "app": "etwas-anderes",
+        "data": {
+          "settings": {}
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Datei stammt nicht aus ProjectDeck.",
+        "code": "import_wrong_app"
+      }
+    }
+  },
+  {
+    "name": "fehler import: keine Daten",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "foo": 1
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Datei enthält keine Dashboard-Daten.",
+        "code": "import_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler import: Export ohne Daten",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "app": "projectdeck"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Datei enthält keine Dashboard-Daten.",
+        "code": "import_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler import: projects keine Zuordnung",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "version": 2,
+        "projects": []
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Datei enthält keine Dashboard-Daten.",
+        "code": "import_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler import: Version Text",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "version": "zwei",
+        "settings": {}
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Datei enthält keine Dashboard-Daten.",
+        "code": "import_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler import: zu neu",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "version": 99,
+        "settings": {}
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Datei stammt aus einer neueren Version des Dashboards.",
+        "code": "import_too_new",
+        "params": {
+          "version": 99
+        }
+      }
+    }
+  },
+  {
+    "name": "import: Export-Datei",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "app": "projectdeck",
+        "exportedAt": "2026-01-01T00:00:00Z",
+        "data": {
+          "version": 2,
+          "settings": {
+            "scanRoots": [
+              "<TMP>\\scan2"
+            ],
+            "hiddenPaths": [],
+            "categories": [
+              {
+                "name": "Import",
+                "color": "#7fb3a3"
+              },
+              {
+                "name": "import",
+                "color": "#e0a84f"
+              },
+              {
+                "name": "Falsche Farbe",
+                "color": "rot"
+              }
+            ]
+          },
+          "projects": {
+            "<TMP>\\scan2\\Delta": {
+              "status": "aktiv",
+              "category": "Import",
+              "unbekannt": "fliegt raus",
+              "todos": [
+                {
+                  "text": "Import-Aufgabe",
+                  "done": true
+                },
+                {
+                  "text": ""
+                },
+                "kaputt",
+                {
+                  "text": "done kaputt",
+                  "done": "ja"
+                }
+              ]
+            },
+            "kein Pfad": {
+              "status": "aktiv"
+            }
+          }
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "projects": 1,
+        "backup": "dashboard.json.vor-import-<ZEIT>"
+      }
+    }
+  },
+  {
+    "name": "projekte nach Import",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\scan2\\Delta",
+            "name": "Delta",
+            "path": "<TMP>\\scan2\\Delta",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": "Import",
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-01-15T10:00:00Z",
+            "lastModifiedFile": "main.rs",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "aktiv",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": [
+              {
+                "text": "Import-Aufgabe",
+                "done": true
+              },
+              {
+                "text": "done kaputt",
+                "done": false
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 0,
+        "firstRun": false,
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan2"
+          ],
+          "manualPaths": [],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Import",
+              "color": "#7fb3a3"
+            },
+            {
+              "name": "Falsche Farbe",
+              "color": "#e0a84f"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "export nach Import",
+    "request": {
+      "method": "GET",
+      "path": "/api/export"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "app": "projectdeck",
+        "exportedAt": "<ZEIT>",
+        "data": {
+          "version": 2,
+          "settings": {
+            "scanRoots": [
+              "<TMP>\\scan2"
+            ],
+            "manualPaths": [],
+            "hiddenPaths": [],
+            "categories": [
+              {
+                "name": "Import",
+                "color": "#7fb3a3"
+              },
+              {
+                "name": "Falsche Farbe",
+                "color": "#e0a84f"
+              }
+            ]
+          },
+          "projects": {
+            "<TMP>\\scan2\\Delta": {
+              "category": "Import",
+              "status": "aktiv",
+              "todos": [
+                {
+                  "text": "Import-Aufgabe",
+                  "done": true
+                },
+                {
+                  "text": ""
+                },
+                "kaputt",
+                {
+                  "text": "done kaputt",
+                  "done": "ja"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "import: alte Export-Datei (Name vor der Umbenennung)",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "app": "projekt-dashboard",
+        "data": {
+          "settings": {
+            "scanRoots": [
+              "<TMP>\\scan"
+            ]
+          }
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "projects": 0,
+        "backup": "dashboard.json.vor-import-<ZEIT>"
+      }
+    }
+  },
+  {
+    "name": "import: reine dashboard.json",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ]
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "projects": 0,
+        "backup": "dashboard.json.vor-import-<ZEIT>"
+      }
+    }
+  },
+  {
+    "name": "kaputte Datendatei",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects?hidden=1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\scan\\Alpha",
+            "name": "Alpha",
+            "path": "<TMP>\\scan\\Alpha",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-02-01T08:30:00Z",
+            "lastModifiedFile": "README.md",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Beta",
+            "name": "Beta",
+            "path": "<TMP>\\scan\\Beta",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Gamma",
+            "name": "Gamma",
+            "path": "<TMP>\\scan\\Gamma",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-01-15T10:00:00Z",
+            "lastModifiedFile": "notes.txt",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          },
+          {
+            "id": "<TMP>\\scan\\Neu 1",
+            "name": "Neu 1",
+            "path": "<TMP>\\scan\\Neu 1",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": []
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 0,
+        "firstRun": true,
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [],
+          "hiddenPaths": [],
+          "categories": [],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "sicherungen vor dem Import",
+    "request": null,
+    "response": {
+      "backupCount": 3
+    }
+  },
+  {
+    "name": "sicherung der kaputten Datei",
+    "request": null,
+    "response": {
+      "backupCount": 1
+    }
+  }
+]

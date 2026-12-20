@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Hauptfenster: nur die Grundfunktionen. Alles Weitere läuft über den eigenen Befehl \"api\" (im Rust-Code geprüft).",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

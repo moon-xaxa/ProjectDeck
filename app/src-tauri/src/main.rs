@@ -1,0 +1,141 @@
+// ProjectDeck: Fenster mit der Oberfläche aus web/; alle Anfragen gehen über den Befehl `api`
+// an das Backend (app/core), mit denselben Pfaden wie früher beim PowerShell-Server.
+
+// Unter Windows kein Konsolenfenster im fertigen Programm
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use projectdeck_core::{Api, Body, Config, Dialogs, Request};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use tauri::{AppHandle, Manager};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_updater::{Update, UpdaterExt};
+
+/// Echte Dialoge des Systems über das Dialog-Plugin
+struct TauriDialogs {
+    app: AppHandle,
+}
+
+impl Dialogs for TauriDialogs {
+    fn pick_folder(&self, initial: Option<&Path>, title: &str) -> Option<PathBuf> {
+        let mut d = self.app.dialog().file().set_title(title);
+        if let Some(dir) = initial {
+            d = d.set_directory(dir);
+        }
+        if let Some(w) = self.app.get_webview_window("main") {
+            d = d.set_parent(&w);
+        }
+        d.blocking_pick_folder().and_then(|p| p.into_path().ok())
+    }
+
+    fn save_file(&self, initial_dir: Option<&Path>, file_name: &str, title: &str) -> Option<PathBuf> {
+        let mut d = self.app.dialog().file().set_title(title).set_file_name(file_name).add_filter("JSON", &["json"]);
+        if let Some(dir) = initial_dir {
+            d = d.set_directory(dir);
+        }
+        if let Some(w) = self.app.get_webview_window("main") {
+            d = d.set_parent(&w);
+        }
+        d.blocking_save_file().and_then(|p| p.into_path().ok())
+    }
+}
+
+struct Backend(Arc<Api>);
+
+/// Eine Anfrage aus dem Fenster: `invoke('api', { method, path, body })`.
+/// Erfolg -> Antwort-JSON; Fehler -> `{ error, code, params? }` wie beim HTTP-Server.
+#[tauri::command]
+async fn api(state: tauri::State<'_, Backend>, method: String, path: String, body: Option<Value>) -> Result<Value, Value> {
+    let api = state.0.clone();
+    let body = match body {
+        Some(Value::Null) | None => Body::None,
+        Some(v) => Body::Json(v),
+    };
+    let req = Request::new(&method, &path, body);
+    // Dateizugriffe und Dialoge blockieren: nicht auf dem Haupt-Thread
+    let res = tauri::async_runtime::spawn_blocking(move || api.handle(&req))
+        .await
+        .map_err(|e| json!({ "error": e.to_string(), "code": "internal" }))?;
+    if res.is_error() {
+        Err(res.body)
+    } else {
+        Ok(res.body)
+    }
+}
+
+/// Gefundenes, noch nicht installiertes Update (zwischen update_check und update_install)
+struct PendingUpdate(Mutex<Option<Update>>);
+
+/// Auf ein neues GitHub-Release prüfen. `null` = aktuell, sonst `{ version, notes }`.
+/// Das Fenster fragt dann nach, bevor es `update_install` aufruft.
+#[tauri::command]
+async fn update_check(app: AppHandle, pending: tauri::State<'_, PendingUpdate>) -> Result<Option<Value>, String> {
+    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    let info = update.as_ref().map(|u| json!({ "version": u.version, "notes": u.body }));
+    *pending.0.lock().unwrap_or_else(|p| p.into_inner()) = update;
+    Ok(info)
+}
+
+/// Gefundenes Update herunterladen (Signatur wird geprüft), installieren und neu starten.
+#[tauri::command]
+async fn update_install(app: AppHandle, pending: tauri::State<'_, PendingUpdate>) -> Result<(), String> {
+    let update = pending.0.lock().unwrap_or_else(|p| p.into_inner()).take();
+    let update = update.ok_or_else(|| "Kein Update gefunden".to_string())?;
+    if let Some(api) = app.try_state::<Backend>() {
+        api.0.log(&format!("Update auf {} wird installiert", update.version));
+    }
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    app.restart()
+}
+
+/// Vorschlag für den ersten Scan-Ordner: ein vorhandener Projekte-Ordner im Benutzerordner
+fn default_scan_root(home: Option<PathBuf>, documents: Option<PathBuf>) -> Option<String> {
+    let mut candidates = Vec::new();
+    if let Some(h) = &home {
+        for n in ["Projekte", "Projects", "projects", "source/repos", "dev", "Code", "code"] {
+            candidates.push(h.join(n));
+        }
+    }
+    if let Some(d) = &documents {
+        for n in ["Projekte", "Projects"] {
+            candidates.push(d.join(n));
+        }
+    }
+    candidates
+        .into_iter()
+        .find(|p| p.is_dir())
+        .and_then(|p| projectdeck_core::paths::norm_or_none(&p.to_string_lossy()))
+}
+
+fn main() {
+    tauri::Builder::default()
+        // zuerst: Ein zweiter Start holt nur das vorhandene Fenster nach vorne
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(PendingUpdate(Mutex::new(None)))
+        .setup(|app| {
+            let data_dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&data_dir)?;
+            let cfg = Config {
+                data_dir,
+                default_scan_root: default_scan_root(app.path().home_dir().ok(), app.path().document_dir().ok()),
+                dash_dir: None,
+            };
+            let api = Api::new(cfg, Box::new(TauriDialogs { app: app.handle().clone() }));
+            api.log(&format!("ProjectDeck {} gestartet", app.package_info().version));
+            app.manage(Backend(Arc::new(api)));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![api, update_check, update_install])
+        .run(tauri::generate_context!())
+        .expect("ProjectDeck konnte nicht starten");
+}

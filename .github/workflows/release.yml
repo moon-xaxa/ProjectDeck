@@ -1,0 +1,71 @@
+# Baut ProjectDeck für Windows, macOS und Linux und legt einen Release-Entwurf mit den Installern an.
+# Auslöser: ein Tag wie v0.1.0 (git tag v0.1.0 && git push origin v0.1.0) oder manuell.
+# Die Version kommt aus app/src-tauri/tauri.conf.json; Tag und Version sollten übereinstimmen.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ''
+          - platform: macos-latest          # Apple Silicon
+            args: '--target aarch64-apple-darwin'
+          - platform: macos-latest          # Intel
+            args: '--target x86_64-apple-darwin'
+          - platform: ubuntu-22.04
+            args: ''
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Linux-Pakete
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './app -> target'
+
+      - name: Tauri-CLI installieren
+        working-directory: app
+        run: npm ci
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Signiert die Update-Pakete (latest.json); privater Schlüssel nur als Secret, nie im Repo
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          tagName: v__VERSION__
+          releaseName: 'ProjectDeck v__VERSION__'
+          releaseBody: |
+            Downloads below. The app is not code-signed yet, so Windows and macOS show a warning on first start; see the README.
+            Downloads unten. Das Programm ist noch nicht signiert, daher warnen Windows und macOS beim ersten Start; siehe README.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
