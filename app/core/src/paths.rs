@@ -257,6 +257,15 @@ pub fn forbidden_roots() -> Vec<String> {
     }
 }
 
+/// Liegt der (normalisierte) Pfad in einem Systemordner? Unter Linux sind USB-Laufwerke unter
+/// `/run/media/<name>/…` erlaubt (Fedora, openSUSE, Arch), obwohl `/run` sonst gesperrt ist.
+pub fn is_system_path(full: &str) -> bool {
+    if cfg!(all(unix, not(target_os = "macos"))) && strictly_inside(full, "/run/media") {
+        return false;
+    }
+    forbidden_roots().iter().any(|f| inside(full, f))
+}
+
 /// Test-NewFolderPath: neu eingegebenen Ordnerpfad prüfen und normalisiert zurückgeben.
 pub fn check_new_folder(raw: &str) -> ApiResult<String> {
     let s = raw.trim().trim_matches('"').trim();
@@ -281,10 +290,8 @@ pub fn check_new_folder(raw: &str) -> ApiResult<String> {
             "Ein ganzes Laufwerk (z. B. C:\\) kann nicht hinzugefügt werden. Bitte einen Ordner darin wählen.",
         ));
     }
-    for f in forbidden_roots() {
-        if inside(&full, &f) {
-            return Err(ApiError::new(400, "path_system", "Systemordner (Windows, Programme) können nicht hinzugefügt werden."));
-        }
+    if is_system_path(&full) {
+        return Err(ApiError::new(400, "path_system", "Systemordner (Windows, Programme) können nicht hinzugefügt werden."));
     }
     if !dir_exists(&full) {
         return Err(ApiError::new(404, "folder_not_found", format!("Der Ordner »{full}« wurde nicht gefunden."))
@@ -362,5 +369,92 @@ mod tests {
         assert_eq!(folder_name_problem("a/b").map(|p| p.0), Some("name_chars"));
         assert_eq!(folder_name_problem("x.").map(|p| p.0), Some("name_end"));
         assert_eq!(folder_name_problem("Neu 1"), None);
+    }
+}
+
+/// Dieselben Regeln für macOS und Linux (laufen in der CI auf beiden Systemen)
+#[cfg(all(test, not(windows)))]
+mod tests_unix {
+    use super::*;
+
+    #[test]
+    fn normalize_unix() {
+        assert_eq!(normalize("/home/a/b/").as_deref(), Some("/home/a/b"));
+        assert_eq!(normalize("/home/a/./b/../c").as_deref(), Some("/home/a/c"));
+        assert_eq!(normalize("/").as_deref(), Some("/"));
+        assert_eq!(normalize("/home/a\0b"), None);
+        // Doppelpunkt, Fragezeichen usw. sind hier erlaubte Zeichen
+        assert_eq!(normalize("/home/a:b?").as_deref(), Some("/home/a:b?"));
+        assert_eq!(norm_or_none("relativ/pfad"), None);
+        assert_eq!(norm_or_none("C:\\Projekte"), None);
+    }
+
+    #[test]
+    fn parents_and_names() {
+        assert_eq!(parent("/home/scan/Alpha").as_deref(), Some("/home/scan"));
+        assert_eq!(parent("/home").as_deref(), Some("/"));
+        assert_eq!(parent("/"), None);
+        assert_eq!(leaf("/home/scan/Alpha"), "Alpha");
+        assert_eq!(root_of("/home/x").as_deref(), Some("/"));
+        assert!(inside("/home/scan/alpha", "/home/scan"));
+        assert!(inside("/home/scan", "/home/scan/"));
+        assert!(!inside("/home/scanner", "/home/scan"));
+        assert!(strictly_inside("/home/scan/a", "/home/scan"));
+        assert!(!strictly_inside("/home/scan", "/home/scan"));
+    }
+
+    #[test]
+    fn case_rules() {
+        // macOS (APFS/HFS+ Standard): Groß/klein egal; Linux: zählt
+        let mac = CASE_INSENSITIVE;
+        assert_eq!(same("/Users/A/Projekte", "/users/a/projekte"), mac);
+        assert_eq!(inside("/home/Scan/x", "/home/scan"), mac);
+        assert_eq!(key("/Home/X") == "/home/x", mac);
+    }
+
+    #[test]
+    fn system_folders() {
+        assert!(is_system_path("/usr/local/projekte"));
+        assert!(is_system_path("/etc"));
+        assert!(is_system_path("/bin/x"));
+        assert!(!is_system_path("/home/demo/Projekte"));
+        assert!(!is_system_path("/Users/demo/Projekte"));
+        assert!(!is_system_path("/usrx"));
+        if cfg!(target_os = "macos") {
+            assert!(is_system_path("/System/Library"));
+            assert!(is_system_path("/Library/Application Support"));
+            assert!(!is_system_path("/Volumes/USB/Projekte"));
+        } else {
+            assert!(is_system_path("/proc/1"));
+            assert!(is_system_path("/run/user/1000"));
+            // USB-Laufwerke unter /run/media sind erlaubt, /run/media selbst nicht
+            assert!(!is_system_path("/run/media/demo/USB/Projekte"));
+            assert!(is_system_path("/run/media"));
+            assert!(!is_system_path("/media/demo/USB"));
+        }
+    }
+
+    #[test]
+    fn new_folder_checks() {
+        assert_eq!(check_new_folder("").unwrap_err().code, "path_required");
+        assert_eq!(check_new_folder("Projekte/x").unwrap_err().code, "path_not_absolute");
+        assert_eq!(check_new_folder("/").unwrap_err().code, "path_is_drive");
+        assert_eq!(check_new_folder("/usr/share").unwrap_err().code, "path_system");
+        assert_eq!(check_new_folder("/gibt/es/sicher/nicht").unwrap_err().code, "folder_not_found");
+        // Anführungszeichen von „Als Pfad kopieren“ werden entfernt
+        let tmp = std::env::temp_dir();
+        let tmp = norm_or_none(&tmp.to_string_lossy()).unwrap();
+        let quoted = format!("\"{tmp}\"");
+        assert!(check_new_folder(&quoted).is_ok());
+    }
+
+    #[test]
+    fn names() {
+        assert_eq!(folder_name_problem("a/b").map(|p| p.0), Some("name_chars"));
+        assert_eq!(folder_name_problem(".versteckt").map(|p| p.0), Some("name_dot"));
+        // Unter Windows reserviert, hier erlaubt
+        assert_eq!(folder_name_problem("con"), None);
+        assert_eq!(folder_name_problem("x."), None);
+        assert_eq!(folder_name_problem("a:b").map(|p| p.0), if cfg!(target_os = "macos") { Some("name_chars") } else { None });
     }
 }

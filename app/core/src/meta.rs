@@ -184,4 +184,14 @@ mod tests {
         assert_eq!(resolve_start_file("C:\\p\\A", "..\\B\\x"), None);
         assert_eq!(resolve_start_file("C:\\p\\A", "C:\\p\\A\\x"), None);
     }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn start_files_unix() {
+        assert_eq!(resolve_start_file("/p/A", "scripts\\run.sh").as_deref(), Some("/p/A/scripts/run.sh"));
+        assert_eq!(resolve_start_file("/p/A", "start.command").as_deref(), Some("/p/A/start.command"));
+        assert_eq!(resolve_start_file("/p/A", "../B/x"), None);
+        assert_eq!(resolve_start_file("/p/A", "/p/A/x"), None);
+        assert_eq!(resolve_start_file("/p/A", ""), None);
+    }
 }

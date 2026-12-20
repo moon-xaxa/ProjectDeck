@@ -53,3 +53,6 @@ jobs:
       - name: Clippy (Programm und Backend)
         working-directory: app
         run: cargo clippy --workspace --all-targets --features projectdeck-core/dev-server -- -D warnings
+      - name: Rust-Tests (Backend, Pfadregeln je System)
+        working-directory: app
+        run: cargo test -p projectdeck-core

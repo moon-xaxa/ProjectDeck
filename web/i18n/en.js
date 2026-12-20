@@ -314,6 +314,8 @@ window.I18N.en = {
   'err.path_invalid_chars': 'The path contains invalid characters.',
   'err.path_is_drive': 'A whole drive (e.g. C:\\) can’t be added. Please choose a folder on it.',
   'err.path_system': 'System folders (Windows, Program Files) can’t be added.',
+  'err.path_system@mac': 'System folders (such as /System, /Library, /usr) can’t be added.',
+  'err.path_system@linux': 'System folders (such as /usr, /etc, /proc) can’t be added.',
   'err.folder_not_found': 'The folder “{path}” was not found.',
   'err.project_id_missing': 'Project ID is missing.',
   'err.project_not_found': 'Project not found. Please click “Refresh”.',

@@ -316,6 +316,8 @@ window.I18N.de = {
   'err.path_invalid_chars': 'Der Pfad enthält ungültige Zeichen.',
   'err.path_is_drive': 'Ein ganzes Laufwerk (z. B. C:\\) kann nicht hinzugefügt werden. Bitte einen Ordner darin wählen.',
   'err.path_system': 'Systemordner (Windows, Programme) können nicht hinzugefügt werden.',
+  'err.path_system@mac': 'Systemordner (z. B. /System, /Library, /usr) können nicht hinzugefügt werden.',
+  'err.path_system@linux': 'Systemordner (z. B. /usr, /etc, /proc) können nicht hinzugefügt werden.',
   'err.folder_not_found': 'Der Ordner »{path}« wurde nicht gefunden.',
   'err.project_id_missing': 'Projekt-ID fehlt.',
   'err.project_not_found': 'Projekt wurde nicht gefunden. Bitte „Aktualisieren“ klicken.',
