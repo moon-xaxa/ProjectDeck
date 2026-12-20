@@ -108,8 +108,24 @@ fn default_scan_root(home: Option<PathBuf>, documents: Option<PathBuf>) -> Optio
         .and_then(|p| projectdeck_core::paths::norm_or_none(&p.to_string_lossy()))
 }
 
+/// Für den automatischen Oberflächentest (tests/e2e): Init-Skript, das Konsolenfehler und Toasts sammelt.
+/// Nur im Debug-Build und nur mit PROJECTDECK_E2E=1, im fertigen Programm nie enthalten.
+#[cfg(debug_assertions)]
+fn e2e_hooks<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    if std::env::var("PROJECTDECK_E2E").as_deref() == Ok("1") {
+        builder.plugin(tauri::plugin::Builder::<R>::new("e2e-hooks").js_init_script(include_str!("e2e-hooks.js")).build())
+    } else {
+        builder
+    }
+}
+
+#[cfg(not(debug_assertions))]
+fn e2e_hooks<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    builder
+}
+
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         // zuerst: Ein zweiter Start holt nur das vorhandene Fenster nach vorne
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
@@ -120,7 +136,8 @@ fn main() {
         }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build());
+    e2e_hooks(builder)
         .manage(PendingUpdate(Mutex::new(None)))
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;

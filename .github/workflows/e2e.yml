@@ -1,0 +1,101 @@
+# Oberflächentest der echten App (tests/e2e/e2e.mjs): Test-Build ohne Installer und ohne Update-Signatur,
+# dann WebDriver über tauri-driver. Windows: msedgedriver passend zur WebView2-Version. Linux: WebKitWebDriver
+# unter Xvfb. macOS wird von tauri-driver nicht unterstützt.
+
+name: E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Linux-Pakete (Tauri, WebKitWebDriver, Xvfb, Xlib zum Schließen des Fensters)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+            webkit2gtk-driver xvfb dbus python3-xlib
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            tests/e2e/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './app -> target'
+
+      - name: tauri-driver installieren
+        run: cargo install tauri-driver --locked
+
+      - name: Tauri-CLI und Testpakete
+        run: |
+          npm ci --prefix app
+          npm ci --prefix tests/e2e
+
+      # --debug: Debug-Build (Test-Hooks, WebKit-Automatisierung); --no-bundle: keine Installer,
+      # daher auch keine Update-Pakete und kein Signaturschlüssel nötig
+      - name: Test-Build der App
+        working-directory: app
+        run: npx tauri build --debug --no-bundle
+
+      - name: msedgedriver passend zur WebView2-Version
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $v = (Get-ItemProperty -Path $key).pv
+          Write-Host "WebView2-Version: $v"
+          $dir = Join-Path $env:RUNNER_TEMP 'edgedriver'
+          Invoke-WebRequest "https://msedgedriver.microsoft.com/$v/edgedriver_win64.zip" -OutFile "$dir.zip"
+          Expand-Archive "$dir.zip" -DestinationPath $dir -Force
+          & "$dir\msedgedriver.exe" --version
+          "NATIVE_DRIVER=$dir\msedgedriver.exe" >> $env:GITHUB_ENV
+
+      - name: Oberflächentest (Linux)
+        if: runner.os == 'Linux'
+        env:
+          NO_AT_BRIDGE: '1'
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" node tests/e2e/e2e.mjs
+
+      # Die Windows-Runner laufen mit Administratorrechten; WebView2 ab Version 150 ignoriert dann die
+      # Startparameter von msedgedriver (tauri-apps/wry#1782). Daher den Test ohne erhöhte Rechte starten.
+      - name: Oberflächentest (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          winget install gerardog.gsudo --accept-source-agreements --accept-package-agreements --disable-interactivity | Out-Null
+          $gsudo = (Get-Command gsudo -ErrorAction SilentlyContinue).Source
+          if (-not $gsudo) {
+            $gsudo = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet", "$env:ProgramFiles\gsudo" -Recurse -Filter gsudo.exe -ErrorAction SilentlyContinue |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $gsudo) { throw 'gsudo nicht gefunden' }
+          icacls "$env:GITHUB_WORKSPACE\tests\e2e" /grant "Everyone:(OI)(CI)F" /T /Q | Out-Null
+          & $gsudo --integrity Medium node tests/e2e/e2e.mjs --allow-data-reset "--native-driver=$env:NATIVE_DRIVER"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Bildschirmfotos und Protokolle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.platform }}
+          path: tests/e2e/out/
+          if-no-files-found: ignore

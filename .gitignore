@@ -18,3 +18,6 @@ app/target/
 # Planungsdateien mit Details zu diesem PC – nur lokal
 PLAN.md
 PLAN-APP.md
+# Oberflächentest (tests/e2e): Abhängigkeiten und Ausgaben (Bildschirmfotos, Protokolle)
+tests/e2e/node_modules/
+tests/e2e/out/
