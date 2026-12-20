@@ -223,23 +223,22 @@ async function waitDialog(driver, id, open, ms = 15000) {
 }
 
 async function cardFolders(driver) {
-  const cards = await driver.findElements(By.css('#grid article.card'));
-  const out = [];
-  for (const c of cards) out.push(leaf(await c.getAttribute('data-project')));
-  return out.sort();
+  // in einem Schritt lesen: Die Oberfläche zeichnet die Karten zwischendurch neu (sonst "stale element")
+  const ids = await driver.executeScript(
+    'return [...document.querySelectorAll("#grid article.card")].map((c) => c.dataset.project)');
+  return ids.map(leaf).sort();
 }
 
 async function waitCards(driver, expected, ms = 20000) {
-  const want = [...expected].sort();
+  const want = JSON.stringify([...expected].sort());
   let got = [];
-  try {
-    await driver.wait(async () => {
-      got = await cardFolders(driver);
-      return JSON.stringify(got) === JSON.stringify(want);
-    }, ms);
-  } catch {
-    assert.deepEqual(got, want, 'Karten entsprechen nicht dem Scan-Ordner');
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    got = await cardFolders(driver);
+    if (JSON.stringify(got) === want) return;
+    await sleep(200);
   }
+  assert.deepEqual(got, JSON.parse(want), 'Karten entsprechen nicht dem Scan-Ordner');
 }
 
 /** Keine Fehler in der Konsole, keine Fehler-Toasts seit dem Start dieser Sitzung. */
@@ -388,8 +387,9 @@ async function main() {
     });
     await step('Karte zeigt den neuen Status', async () => {
       await click(driver, '#panelClose');
-      const card = await find(driver, `#grid article.card[data-project$=${JSON.stringify(NEW_NAME)}]`);
-      assert.equal(await card.getAttribute('data-status'), 'aktiv');
+      const sel = `#grid article.card[data-project$=${JSON.stringify(NEW_NAME)}]`;
+      const status = await driver.executeScript(`return document.querySelector(${JSON.stringify(sel)})?.dataset.status`);
+      assert.equal(status, 'aktiv');
     });
     await step('Keine Fehlermeldung, keine Konsolenfehler', () => expectClean(driver));
   });
