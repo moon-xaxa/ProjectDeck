@@ -136,7 +136,7 @@ fn main() {
     let args = parse_args();
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
     let web_dir = args.web_dir.clone().unwrap_or_else(|| repo.join("web"));
-    let icon = repo.join("assets").join("icon.ico");
+    let icon = repo.join("assets").join("icons").join("icon.ico");
     let api = Arc::new(Api::new(
         Config { data_dir: args.data_dir.clone(), default_scan_root: args.default_scan_root.clone(), dash_dir: args.dash_dir.clone() },
         Box::new(NoDialogs),

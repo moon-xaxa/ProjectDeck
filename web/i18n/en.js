@@ -359,7 +359,7 @@ window.I18N.en = {
   'err.delete_self': 'The dashboard can’t delete itself.',
   'err.project_invalid': 'Invalid project.',
   'err.folder_gone': 'The folder no longer exists.',
-  'err.recycle_off': 'The trash is turned off for this drive. Please delete the folder yourself.',
+  'err.recycle_off': 'This drive has no trash (turned off, USB stick or network drive). Please delete the folder yourself.',
   'err.recycle_too_big': 'The folder is too large for the trash ({gb} GB). Please delete it yourself.',
   'err.folder_in_use': 'The folder or a file in it is open right now (e.g. in VS Code or Explorer). Please close it and try again.',
   'err.folder_in_use@mac': 'The folder or a file in it is open right now (e.g. in VS Code or Finder). Please close it and try again.',

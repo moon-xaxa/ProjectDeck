@@ -2,7 +2,7 @@
 //! damit die Referenztests (tests/api-test.mjs) für beide gleich ausfallen.
 
 use crate::error::{ApiError, ApiResult};
-use crate::meta::{self, has_dotdot, is_rooted, resolve_start_file, start_key, stored_meta, Start};
+use crate::meta::{self, has_dotdot, is_rooted, resolve_start_file, start_key, start_target_exists, stored_meta, Start};
 use crate::model::{find_in, Category, Model, MAX_CATEGORIES, MAX_MANUAL_PATHS, MAX_SCAN_ROOTS, PALETTE};
 use crate::paths::{self, SEP};
 use crate::platform;
@@ -270,7 +270,7 @@ impl Api {
                         return Err(outside());
                     }
                     let Some(full) = resolve_start_file(&id, &rel) else { return Err(outside()) };
-                    if !Path::new(&full).is_file() {
+                    if !start_target_exists(Path::new(&full)) {
                         return Err(bad("start_file_missing", &format!("Startziel: Die Datei »{rel}« gibt es im Projekt nicht."))
                             .with("file", rel.clone()));
                     }
@@ -328,7 +328,9 @@ impl Api {
             if let Some(rest) = v.strip_prefix(&dot_prefix) {
                 v = rest.to_string();
             }
-            if is_rooted(&v) && !v.starts_with(SEP) {
+            // Unter Windows ist "\x" kein vollständiger Pfad (wie in server.ps1); unter macOS/Linux beginnt
+            // jeder absolute Pfad mit "/"
+            if is_rooted(&v) && !(cfg!(windows) && v.starts_with(SEP)) {
                 // Absoluter Pfad: nur erlaubt, wenn er im Projektordner liegt -> relativ speichern
                 let base = id.trim_end_matches(SEP);
                 match paths::norm_or_none(&v) {
@@ -379,7 +381,7 @@ impl Api {
                 return Err(ApiError::new(
                     409,
                     "recycle_off",
-                    "Der Papierkorb ist für dieses Laufwerk ausgeschaltet. Bitte den Ordner selbst im Explorer löschen.",
+                    "Dieses Laufwerk hat keinen Papierkorb (ausgeschaltet, USB-Stick oder Netzlaufwerk). Bitte den Ordner selbst im Explorer löschen.",
                 ));
             }
             const GB: u64 = 1024 * 1024 * 1024;
@@ -400,7 +402,8 @@ impl Api {
 
         // 2. Wird der Ordner gerade benutzt? Probeweise umbenennen und zurück.
         let probe = format!("{full}.__pruefung");
-        if std::fs::rename(&full, &probe).is_err() {
+        // Unter macOS/Linux würde rename einen vorhandenen leeren Ordner gleichen Namens still ersetzen
+        if Path::new(&probe).exists() || std::fs::rename(&full, &probe).is_err() {
             return Err(ApiError::new(
                 409,
                 "folder_in_use",
@@ -880,8 +883,7 @@ impl Api {
                     let Some(file) = resolve_start_file(&path, &start.value) else {
                         return Err(bad("start_file_outside", "Die Startdatei liegt nicht im Projektordner."));
                     };
-                    let exists = Path::new(&file).is_file() || (cfg!(target_os = "macos") && Path::new(&file).is_dir());
-                    if !exists {
+                    if !start_target_exists(Path::new(&file)) {
                         return Err(ApiError::new(404, "start_file_gone", format!("Die Startdatei »{}« gibt es nicht mehr.", start.value))
                             .with("file", start.value.clone()));
                     }

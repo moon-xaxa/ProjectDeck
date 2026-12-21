@@ -8,10 +8,13 @@
   const STATUS = ['idee', 'aktiv', 'pausiert', 'fertig'];
   const PRIO = ['hoch', 'mittel', 'niedrig'];
 
+  // Dasselbe System wie die Oberfläche (app.js setzt data-platform, bevor es create() aufruft)
   function platform() {
-    const p = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '').toLowerCase();
-    if (p.includes('mac')) return 'mac';
-    if (p.includes('linux') || p.includes('x11')) return 'linux';
+    const set = document.documentElement.dataset.platform;
+    if (set) return set;
+    const p = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '').toLowerCase();
+    if (/mac|iphone|ipad/.test(p)) return 'mac';
+    if (/linux|x11|bsd/.test(p)) return 'linux';
     return 'win';
   }
 
@@ -152,6 +155,11 @@
       for (const k of ['status', 'priority', 'notes', 'description', 'links', 'todos']) if (k in b) p[k] = b[k];
       if ('deadline' in b) p.deadline = b.deadline || null;
       if ('category' in b) p.category = b.category ? findCat(b.category).name : null;
+      if ('start' in b && b.start) {
+        // Wie die echte Schnittstelle: Datei muss im Projekt liegen, Adresse mit http(s)://
+        if (b.start.type === 'file' && !p.files.includes(b.start.value)) throw new DemoError(400, 'start_file_missing', { file: b.start.value });
+        if (b.start.type === 'url' && !/^https?:\/\/\S+$/i.test(b.start.value)) throw new DemoError(400, 'start_url_invalid');
+      }
       if ('start' in b) {
         p.start = b.start;
         p.startExists = Boolean(b.start && (b.start.type === 'url' || p.files.includes(b.start.value)));
@@ -167,8 +175,10 @@
       for (const c of b.categories) {
         const name = String(c.name || '').trim();
         if (!name || name.length > 40) throw new DemoError(400, 'category_name_length', { max: 40 });
+        if (/^(alle|ohne kategorie)$/i.test(name)) throw new DemoError(400, 'category_reserved', { name });
+        if (!PALETTE.includes(c.color)) throw new DemoError(400, 'category_color_invalid');
         if (list.some((x) => x.name.toLowerCase() === name.toLowerCase())) throw new DemoError(409, 'category_exists', { name });
-        list.push({ name, color: PALETTE.includes(c.color) ? c.color : PALETTE[0] });
+        list.push({ name, color: c.color });
         const from = c.from && map.has(c.from) ? c.from : (map.has(name) ? name : null);
         if (from) map.set(from, name);
       }

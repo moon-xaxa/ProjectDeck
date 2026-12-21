@@ -102,6 +102,7 @@
     for (const n of document.querySelectorAll('[data-i18n]')) n.textContent = t(n.dataset.i18n);
     for (const n of document.querySelectorAll('[data-i18n-ph]')) n.placeholder = t(n.dataset.i18nPh);
     for (const n of document.querySelectorAll('[data-i18n-title]')) n.title = t(n.dataset.i18nTitle);
+    $('search').setAttribute('aria-keyshortcuts', PLATFORM === 'mac' ? '/ Meta+K' : '/ Control+K');
     for (const n of document.querySelectorAll('[data-i18n-aria]')) n.setAttribute('aria-label', t(n.dataset.i18nAria));
   }
 
@@ -984,11 +985,12 @@
     return li;
   }
 
-  // Ein To-do-Text im Panel wird erst beim Verlassen des Feldes übernommen (change). Vor dem Schließen des
-  // Fensters das Feld deshalb verlassen: change läuft dabei sofort und reiht das Speichern in saveChain ein.
-  function commitTodoEdit() {
+  // To-do-Text, Startziel und Kategorie-Name werden erst beim Verlassen des Feldes übernommen (change). Vor dem
+  // Schließen des Panels oder Fensters das Feld deshalb verlassen: change läuft dabei sofort und reiht das
+  // Speichern in saveChain ein.
+  function commitPendingEdit() {
     const a = document.activeElement;
-    if (a && a.matches && a.matches('input.todo-text')) a.blur();
+    if (a && a.matches && a.matches('input.todo-text, #startFileInput, #startUrlInput, #catEditList input')) a.blur();
   }
 
   function updateTodo(id, i, change) {
@@ -1090,7 +1092,7 @@
   function openPanel(id, opener) {
     const p = findProject(id);
     if (!p) return;
-    if (state.current && state.current !== id) flushSave();
+    if (state.current && state.current !== id) { commitPendingEdit(); flushSave(); }
     state.current = id;
     state.draft = cloneMeta(p);
     state.lastFocus = opener || document.activeElement;
@@ -1131,6 +1133,7 @@
 
   function closePanel() {
     if (!state.current) return;
+    commitPendingEdit();
     flushSave();
     const id = state.current;
     state.current = null;
@@ -1393,7 +1396,8 @@
     await flushSave();
     await state.saveChain;
     const p = findProject(id);
-    if (!p || !p.start) { setStartMsg(t('start.needValid'), 'err'); return; }
+    // Gespeichert ist evtl. noch ein Ziel des anderen Typs (Umschalten speichert erst mit einem Wert)
+    if (!p || !p.start || p.start.type !== state.startType) { setStartMsg(t('start.needValid'), 'err'); return; }
     openTarget(id, 'start');
   }
 
@@ -1478,7 +1482,7 @@
       state.confirmAction = null;
       $('confirmDialog').close();
     } catch (err) {
-      $('confirmError').textContent = err.message;
+      $('confirmError').textContent = (err && err.message) || String(err);
       okBtn.textContent = label;
       okBtn.disabled = false;
     }
@@ -1915,7 +1919,11 @@
         if (color === c.color) return;
         const list = catPayload();
         list[i].color = color;
-        saveCategories(list).catch((ex) => { $('catEditError').textContent = ex.message; renderSettings(); });
+        const hadFocus = sw.contains(document.activeElement);
+        saveCategories(list).then(() => {
+          // renderSettings hat die Liste neu aufgebaut: Fokus für die Pfeiltasten zurückgeben
+          if (hadFocus) $('catEditList').children[i]?.querySelector('.swatch[aria-checked="true"]')?.focus();
+        }).catch((ex) => { $('catEditError').textContent = ex.message; renderSettings(); });
       }, true);
       const input = el('input');
       input.type = 'text';
@@ -2122,8 +2130,11 @@
 
     // Dialoge: Schließen-Buttons und Klick auf den abgedunkelten Hintergrund
     for (const d of document.querySelectorAll('dialog')) {
+      // Nur schließen, wenn der Klick auch auf dem Hintergrund begann (nicht beim Markieren von Text im Feld)
+      let downOnBackdrop = false;
+      d.addEventListener('mousedown', (e) => { downOnBackdrop = e.target === d; });
       d.addEventListener('click', (e) => {
-        if (e.target === d) d.close();
+        if (e.target === d && downOnBackdrop) d.close();
         const c = e.target.closest('[data-close]');
         if (c && d.contains(c)) d.close();
       });
@@ -2301,7 +2312,7 @@
     // Erst wenn das Zuhören steht, meldet sich die Oberfläche an (close_guard); sonst schließt das Fenster sofort.
     if (TAURI && window.__TAURI__.event) {
       window.__TAURI__.event.listen('projectdeck://close-requested', async () => {
-        commitTodoEdit();
+        commitPendingEdit();
         try { await flushSave(); } catch { /* Fehler zeigt save() selbst an */ }
         TAURI.invoke('close_ready').catch(() => {});
       }).then(() => TAURI.invoke('close_guard')).catch(() => {});
@@ -2309,6 +2320,7 @@
 
     // Speichern nicht verlieren, wenn das Fenster geschlossen wird (Browser; in der App siehe oben)
     window.addEventListener('pagehide', () => {
+      commitPendingEdit();
       if (state.saveTimer === null || !state.current) return;
       clearTimeout(state.saveTimer);
       state.saveTimer = null;
@@ -2331,7 +2343,8 @@
   async function checkForUpdate() {
     let info;
     try { info = await TAURI.invoke('update_check'); } catch { return; }
-    if (!info || document.querySelector('dialog[open]')) return;
+    if (!info) return;
+    if (document.querySelector('dialog[open]')) { setTimeout(checkForUpdate, 60000); return; }
     confirmAction({
       title: t('update.title'),
       text: t('update.text', { version: info.version }),

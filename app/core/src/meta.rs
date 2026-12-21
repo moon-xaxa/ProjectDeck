@@ -5,6 +5,7 @@ use crate::model::Model;
 use crate::paths::{self, SEP};
 use crate::util::{as_str, field, field_of, is_deadline, is_link_url, ps_str};
 use serde_json::{json, Map, Value};
+use std::path::Path;
 
 pub const VALID_STATUS: [&str; 4] = ["idee", "aktiv", "pausiert", "fertig"];
 pub const VALID_PRIORITY: [&str; 3] = ["hoch", "mittel", "niedrig"];
@@ -157,6 +158,11 @@ pub fn is_rooted(s: &str) -> bool {
     } else {
         s.starts_with('/')
     }
+}
+
+/// Gibt es das Startziel? Eine Datei, unter macOS auch ein App-Paket (`.app` ist ein Ordner).
+pub fn start_target_exists(p: &Path) -> bool {
+    p.is_file() || (cfg!(target_os = "macos") && p.is_dir() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")))
 }
 
 /// Enthält einen Teil `..`

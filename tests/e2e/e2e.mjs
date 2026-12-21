@@ -11,14 +11,16 @@
 //   (Optionen auch als Umgebungsvariablen PD_E2E_ALLOW_DATA_RESET=1 und NATIVE_DRIVER; die Kommandozeile
 //   ist für Windows gedacht, wo der Test über gsudo läuft und Umgebungsvariablen evtl. nicht ankommen)
 //
-// ACHTUNG: Löscht und beschreibt den echten Datenordner der App (io.github.moon-xaxa.projectdeck).
-// Daher nur in der CI oder mit PD_E2E_ALLOW_DATA_RESET=1.
+// ACHTUNG: Löscht und beschreibt den echten Datenordner der App (io.github.moon-xaxa.projectdeck) und beendet
+// jedes laufende ProjectDeck (auch ein installiertes). Daher nur in der CI oder mit PD_E2E_ALLOW_DATA_RESET=1.
+// Das Programm wird unter CARGO_TARGET_DIR (sonst app/target) gesucht oder über PD_APP angegeben.
 //
-// Ablauf (drei Starts der App):
+// Ablauf (fünf Starts der App):
 //   1. Ersteinrichtung: ohne dashboard.json erscheint der Begrüßungsdialog, "Überspringen" speichert.
 //   2. Hauptablauf: Karten aus dem Scan-Ordner, neues Projekt anlegen, Beschreibung/Status/To-do ändern.
 //   3. Speichern beim Schließen: Eingabe und sofort danach das Fenster schließen (wie Klick auf das X).
-//   4. Schließen ohne offene Änderungen: Fenster geht sofort zu, dashboard.json bleibt unverändert.
+//   4. Speichern beim Schließen, während im Text eines To-dos getippt wird.
+//   5. Schließen ohne offene Änderungen: Fenster geht sofort zu, dashboard.json bleibt unverändert.
 // Nach jedem Start: keine Fehlermeldung (Toast), keine Fehler in der Konsole.
 
 import assert from 'node:assert/strict';
@@ -35,7 +37,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
 const WIN = process.platform === 'win32';
 const EXE = WIN ? 'projectdeck.exe' : 'projectdeck';
-const APP = process.env.PD_APP || path.join(ROOT, 'app', 'target', 'debug', EXE);
+const APP = process.env.PD_APP || path.join(process.env.CARGO_TARGET_DIR || path.join(ROOT, 'app', 'target'), 'debug', EXE);
 const IDENT = 'io.github.moon-xaxa.projectdeck';
 const DATA_DIR = WIN
   ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), IDENT)
@@ -68,7 +70,7 @@ if (!ALLOW_RESET) {
   process.exit(2);
 }
 if (!fs.existsSync(APP)) {
-  console.error(`App nicht gefunden: ${APP}\nVorher im Ordner app: npx tauri build --debug --no-bundle`);
+  console.error(`App nicht gefunden: ${APP}\nVorher im Ordner app: npx tauri build --debug --no-bundle (oder Pfad über PD_APP angeben)`);
   process.exit(2);
 }
 fs.mkdirSync(OUT, { recursive: true });
@@ -169,7 +171,11 @@ function stopTauriDriver() {
   driverExpectedExit = true;
   if (tauriDriver) tauriDriver.kill();
 }
-process.on('exit', () => { stopTauriDriver(); killApp(); });
+process.on('exit', () => {
+  stopTauriDriver();
+  killApp();
+  try { fs.rmSync(TMP, { recursive: true, force: true }); } catch { /* aufräumen ist nicht entscheidend */ }
+});
 
 function withTimeout(promise, ms, what) {
   let t;
@@ -429,7 +435,7 @@ async function main() {
   });
 
   // 4. Speichern beim Schließen, während im Text eines vorhandenen To-dos getippt wird
-  //    (der Text wird sonst erst beim Verlassen des Feldes übernommen, siehe commitTodoEdit in app.js)
+  //    (der Text wird sonst erst beim Verlassen des Feldes übernommen, siehe commitPendingEdit in app.js)
   await session('Speichern beim Schließen (To-do-Text)', async (driver) => {
     const before = 'Aufgabe vor dem Schließen';
     const after = `${before} geändert`;

@@ -1,10 +1,10 @@
 # API von ProjectDeck
 
-Das Fenster spricht nur über diese Schnittstelle mit dem Rechner. Heute beantwortet sie der
-PowerShell-Server [`server.ps1`](../server.ps1) unter `http://localhost:8765`. In der App übernimmt
-das Rust-Backend ([`app/core`](../app/core)) dieselben Anfragen: Das Fenster ruft den Tauri-Befehl
-`api(method, path, body)` auf, statt eine HTTP-Anfrage zu schicken (siehe [PLAN-APP.md](../PLAN-APP.md)).
-Damit beide gleich antworten, gibt es Referenztests (unten).
+Das Fenster spricht nur über diese Schnittstelle mit dem Rechner. In der App beantwortet sie das
+Rust-Backend ([`app/core`](../app/core)): Das Fenster ruft den Tauri-Befehl `api(method, path, body)` auf,
+statt eine HTTP-Anfrage zu schicken. Die ältere, reine Windows-Version
+([`legacy/server.ps1`](../legacy/server.ps1), PowerShell-Server unter `http://localhost:8765`) beantwortet
+dieselben Anfragen über HTTP und dient als Referenz für die Tests (unten).
 
 In der App entfallen die HTTP-Regeln (Content-Type, Herkunft, Größe, Heartbeat); Fehler kommen als
 abgelehnter `invoke` mit demselben Objekt `{ error, code, params }` zurück.
@@ -18,8 +18,8 @@ abgelehnter `invoke` mit demselben Objekt `{ error, code, params }` zurück.
 - Größe: höchstens 1 MB pro Anfrage, beim Import 15 MB (`413 body_too_large`).
 - Ein Projekt wird über seinen vollständigen Ordnerpfad angesprochen (`id`, z. B. `D:\Projekte\Wetter-App`).
   Groß-/Kleinschreibung ist egal.
-- Der Server beendet sich, wenn 20 Sekunden lang kein `POST /api/heartbeat` kommt
-  (beim Start 60 Sekunden Schonfrist).
+- Nur `legacy/server.ps1`: Der Server beendet sich, wenn 20 Sekunden lang kein `POST /api/heartbeat`
+  kommt (beim Start 60 Sekunden Schonfrist). Der Testserver `api-server` beantwortet den Heartbeat nur.
 
 ### Fehler
 
@@ -44,14 +44,14 @@ Alle Codes stehen in der [Tabelle am Ende](#fehlercodes).
 | `source` | `scan` \| `manual` | aus einem Scan-Ordner oder einzeln hinzugefügt |
 | `missing` | bool | Ordner nicht gefunden (nur bei `manual`, z. B. USB-Stick abgezogen) |
 | `hidden` | bool | ausgeblendet |
-| `isDashboard` | bool | der Ordner des Dashboards selbst (kann sich nicht löschen) |
+| `isDashboard` | bool | der Ordner des Dashboards selbst (kann sich nicht löschen); in der App immer `false` |
 | `category` | Text \| null | Name einer Kategorie |
 | `description` | Text | Kurzbeschreibung, höchstens 200 Zeichen, einzeilig |
 | `status` | `idee` \| `aktiv` \| `pausiert` \| `fertig` | |
 | `priority` | `hoch` \| `mittel` \| `niedrig` | |
 | `deadline` | Text \| null | `JJJJ-MM-TT` |
 | `notes` | Text | Notizen, höchstens 20 000 Zeichen |
-| `links` | Liste | `{ title, url }`, höchstens 30; `url` mit `http://`, `https://` oder `file:` |
+| `links` | Liste | `{ title, url }`, höchstens 30; `title` höchstens 200 Zeichen; `url` mit `http://`, `https://` oder `file:` |
 | `todos` | Liste | `{ text, done }` in gespeicherter Reihenfolge, höchstens 200; `text` 1–300 Zeichen ohne Zeilenumbruch, `done` true/false |
 | `start` | Objekt \| null | Startziel: `{ type: "file", value: "start.bat" }` (relativ zum Projektordner) oder `{ type: "url", value: "http://localhost:3000" }` |
 | `startExists` | bool | Startdatei vorhanden bzw. Webadresse gesetzt |
@@ -76,8 +76,8 @@ Bei „Zuletzt geändert“ werden Ordner wie `.git`, `node_modules`, `.venv`, `
 }
 ```
 
-Kategoriefarben müssen aus `palette` stammen. Grenzen: 50 Kategorien, 30 Scan-Ordner,
-500 einzeln hinzugefügte Projekte.
+Kategoriefarben müssen aus `palette` stammen, Kategorienamen sind 1–40 Zeichen lang. Grenzen:
+50 Kategorien, 30 Scan-Ordner, 500 einzeln hinzugefügte Projekte.
 
 ## Endpunkte
 
@@ -128,10 +128,11 @@ gespeichert wurde; dann zeigt das Fenster die Ersteinrichtung.
 | `POST /api/manual/relocate` | `{ id, path }`: neuer Pfad, Angaben bleiben erhalten | `200` Projekt |
 
 `deadline: ""` gilt wie `null`. Beim Startziel darf `value` ein absoluter Pfad sein, wenn er im
-Projektordner liegt; gespeichert wird er relativ.
+Projektordner liegt; gespeichert wird er relativ. Unter macOS darf das Startziel auch ein App-Paket (`.app`) sein.
 
-Löschen prüft vorher, ob der Ordner in den Papierkorb passt (sonst `409 recycle_off` bzw.
-`recycle_too_big`) und ob Dateien darin geöffnet sind (`409 folder_in_use`).
+Löschen prüft unter Windows vorher, ob das Laufwerk einen Papierkorb hat und der Ordner hineinpasst
+(sonst `409 recycle_off` bzw. `recycle_too_big`; USB-Sticks und Netzlaufwerke haben keinen), und auf allen
+Systemen, ob Dateien darin geöffnet sind (`409 folder_in_use`).
 
 ### Einstellungen ändern
 
@@ -153,8 +154,10 @@ Die Namen „Alle“ und „Ohne Kategorie“ sind reserviert.
 | `POST /api/export-file` | `{ name }` | nur Rust-Backend: Sicherung über „Speichern unter“ ablegen; `{ path }`, `null` bei Abbruch |
 
 `open` führt nur aus, was im Projekt gespeichert ist: das Startziel bzw. einen gespeicherten Link,
-nie einen Pfad oder eine Adresse aus der Anfrage. Startkandidaten sind `*.bat`, `*.cmd`, `*.ps1`,
-`*.lnk`, `*.exe` und `index.html` im Projektordner und in `scripts\` und `bin\` (höchstens 20).
+nie einen Pfad oder eine Adresse aus der Anfrage. Startkandidaten werden im Projektordner und in
+`scripts` und `bin` gesucht (höchstens 20): unter Windows `*.bat`, `*.cmd`, `*.ps1`, `*.lnk`, `*.exe`,
+unter macOS `*.command`, `*.sh`, `*.app`, unter Linux `*.sh`, `*.desktop` und ausführbare Dateien,
+überall außerdem `index.html`.
 `pick-folder` öffnet den Ordner-Dialog des Systems und wartet, bis er geschlossen ist.
 
 ### Sichern und Wiederherstellen
@@ -165,14 +168,15 @@ nie einen Pfad oder eine Adresse aus der Anfrage. Startkandidaten sind `*.bat`, 
 | `POST /api/import` | eine Export-Datei oder der Inhalt einer `dashboard.json` | `{ ok, projects, backup }` |
 
 Der Import ersetzt alle Daten. Vorher wird die bisherige Datei als
-`data\dashboard.json.vor-import-<Zeit>` gesichert (`backup` nennt den Namen; die letzten fünf bleiben).
+`dashboard.json.vor-import-<Zeit>` im selben Ordner gesichert (`backup` nennt den Namen; die letzten fünf bleiben).
 Als `app` gilt auch `"projekt-dashboard"` (Sicherungen von vor der Umbenennung).
 Unbekannte Felder und ungültige Einträge fallen weg. Eine Datei aus einer neueren Version
 (`data.version` größer als 2) wird abgelehnt (`import_too_new`).
 
 ## Gespeicherte Daten
 
-`data\dashboard.json`:
+`dashboard.json` im Datenordner der App (unter Windows `%APPDATA%\io.github.moon-xaxa.projectdeck\`,
+weitere Systeme im [README](../README.md#your-data)), bei `legacy/server.ps1` in `data\`:
 
 ```json
 {
@@ -197,11 +201,12 @@ node tests/api-test.mjs --rust     # dieselben Fälle gegen das Rust-Backend (Te
 ```
 
 Für `--rust` vorher den Testserver bauen: `cd app && cargo build -p projectdeck-core --features dev-server --bin api-server`.
-Er beantwortet die Anfragen über HTTP wie `server.ps1` (mit Content-Type-, Herkunfts- und Größenprüfung)
-und zeigt keine Dialoge (`pick-folder` und `export-file` liefern `null`).
+Er beantwortet die Anfragen über HTTP wie `legacy/server.ps1` (mit Content-Type-, Herkunfts- und
+Größenprüfung, aber ohne Selbstbeenden) und zeigt keine Dialoge (`pick-folder` und `export-file` liefern `null`).
 
-Das Skript legt Testordner im Temp-Verzeichnis an, startet `server.ps1` auf Port 8798 mit eigenem
-Datenordner und spielt über 110 Anfragen der Reihe nach durch. Pfade und Zeiten werden in den Antworten
+Das Skript läuft nur unter Windows (die Referenz enthält Windows-Pfade). Es legt Testordner im
+Temp-Verzeichnis an, startet `legacy/server.ps1` bzw. den Testserver auf Port 8798 mit eigenem
+Datenordner und spielt 126 Fälle der Reihe nach durch. Pfade und Zeiten werden in den Antworten
 durch Platzhalter (`<TMP>`, `<ZEIT>`) ersetzt, damit die Referenz auf jedem Rechner gleich ist.
 Nicht abgedeckt sind Abläufe, die Fenster öffnen oder Dateien löschen: `pick-folder`, erfolgreiches
 `open` und erfolgreiches Löschen.
@@ -261,14 +266,14 @@ Text = deutsche Übersetzung im Fenster; `{name}` steht für einen Wert aus `par
 | `links_too_many` | 400 | `max` | Höchstens {max} Links pro Projekt. |
 | `manual_max` | 400 | `max` | Höchstens {max} manuell hinzugefügte Projekte. |
 | `method_not_allowed` | 405 | – | Diese Anfrageart ist nicht erlaubt. |
-| `name_chars` | 400 | – | Diese Zeichen sind nicht erlaubt: < > : " / \ \| ? * |
+| `name_chars` | 400 | – | Diese Zeichen sind nicht erlaubt: < > : " / \ \| ? * (Windows; macOS: `/` und `:`, Linux: `/`) |
 | `name_dot` | 400 | – | Der Name darf nicht mit einem Punkt beginnen (solche Ordner werden ausgeblendet). |
 | `name_empty` | 400 | – | Bitte einen Projektnamen eingeben. |
-| `name_end` | 400 | – | Der Name darf nicht mit Punkt oder Leerzeichen enden. |
+| `name_end` | 400 | – | Der Name darf nicht mit Punkt oder Leerzeichen enden. (nur Windows) |
 | `name_invalid` | 400 | – | Ungültiger Projektname. |
 | `name_long` | 400 | – | Der Name darf höchstens 100 Zeichen lang sein. |
 | `name_not_text` | 400 | – | Der Name muss Text sein. |
-| `name_reserved` | 400 | – | Dieser Name ist unter Windows reserviert. |
+| `name_reserved` | 400 | – | Dieser Name ist unter Windows reserviert. (nur Windows) |
 | `no_scan_root` | 400 | – | Es ist kein Scan-Ordner eingerichtet. Bitte zuerst in den Einstellungen einen hinzufügen. |
 | `notes_not_text` | 400 | – | Notizen müssen Text sein. |
 | `notes_too_long` | 400 | `max` | Notizen dürfen höchstens 20.000 Zeichen lang sein. |
@@ -278,11 +283,11 @@ Text = deutsche Übersetzung im Fenster; `{name}` steht für einen Wert aus `par
 | `path_is_drive` | 400 | – | Ein ganzes Laufwerk (z. B. C:\) kann nicht hinzugefügt werden. Bitte einen Ordner darin wählen. |
 | `path_not_absolute` | 400 | – | Bitte einen vollständigen Pfad angeben, z. B. D:\Projekte\Mein Projekt. |
 | `path_required` | 400 | – | Bitte einen Pfad eingeben. |
-| `path_system` | 400 | – | Systemordner (Windows, Programme) können nicht hinzugefügt werden. |
+| `path_system` | 400 | – | Systemordner (Windows, Programme) können nicht hinzugefügt werden. (macOS/Linux: z. B. `/usr`, `/etc`, `/System`) |
 | `project_id_missing` | 400 | – | Projekt-ID fehlt. |
 | `project_invalid` | 400 | – | Ungültiges Projekt. |
 | `project_not_found` | 404 | – | Projekt wurde nicht gefunden. Bitte „Aktualisieren“ klicken. |
-| `recycle_off` | 409 | – | Der Papierkorb ist für dieses Laufwerk ausgeschaltet. Bitte den Ordner selbst im Explorer löschen. |
+| `recycle_off` | 409 | – | Dieses Laufwerk hat keinen Papierkorb (ausgeschaltet, USB-Stick oder Netzlaufwerk). Bitte den Ordner selbst im Explorer löschen. (nur Windows) |
 | `recycle_too_big` | 409 | `gb` | Der Ordner ist zu groß für den Papierkorb ({gb} GB). Bitte selbst im Explorer löschen. |
 | `relocate_exists` | 409 | – | Dieser Ordner ist schon im Dashboard. |
 | `relocate_not_manual` | 400 | – | Nur bei manuell hinzugefügten Projekten lässt sich der Pfad ändern. |

@@ -4540,10 +4540,10 @@
     "name": "statisch: verboten",
     "request": {
       "method": "GET",
-      "path": "/../server.ps1"
+      "path": "/C:%5CWindows%5Cwin.ini"
     },
     "response": {
-      "status": 404,
+      "status": 403,
       "body": {
         "contentType": "text/plain",
         "length": "nicht leer"

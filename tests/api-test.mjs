@@ -1,8 +1,9 @@
 // Referenztests für die Server-Schnittstelle (/api/...).
 //
-// Startet einen eigenen PowerShell-Server mit Testdaten in einem temporären Ordner (die echten Daten in data\
+// Startet einen eigenen Server mit Testdaten in einem temporären Ordner (die echten Daten in data\
 // werden nicht angefasst), spielt alle Fälle aus CASES der Reihe nach durch und vergleicht die Antworten mit
-// tests/golden/api.json. Die Rust-Version muss später dieselben Antworten liefern.
+// tests/golden/api.json. Referenz ist die PowerShell-Version (legacy/server.ps1); das Rust-Backend muss
+// dieselben Antworten liefern. Läuft nur unter Windows (die Referenz enthält Windows-Pfade).
 //
 //   node tests/api-test.mjs            vergleichen
 //   node tests/api-test.mjs --update   Referenz neu schreiben (nur nach bewusster Änderung!)
@@ -30,6 +31,7 @@ const UPDATE = process.argv.includes('--update');
 const RUST_ARG = process.argv.find((a) => a === '--rust' || a.startsWith('--rust='));
 const RUST_EXE = RUST_ARG && (RUST_ARG.includes('=') ? RUST_ARG.slice(7)
   : path.join(process.env.CARGO_TARGET_DIR || path.join(ROOT, 'app', 'target'), 'debug', process.platform === 'win32' ? 'api-server.exe' : 'api-server'));
+if (process.platform !== 'win32') { console.error('Nur unter Windows (die Referenz enthält Windows-Pfade).'); process.exit(2); }
 if (RUST_EXE && UPDATE) { console.error('--update nur mit dem PowerShell-Server (er ist die Referenz).'); process.exit(2); }
 if (RUST_EXE && !fs.existsSync(RUST_EXE)) { console.error(`Testserver nicht gefunden: ${RUST_EXE}`); process.exit(2); }
 
@@ -205,7 +207,9 @@ const CASES = [
   ['fehler: kein JSON', 'PUT', '/api/project', null, { 'Content-Type': 'application/json' }, '{kaputt'],
   ['fehler: kein Objekt', 'PUT', '/api/project', [1, 2]],
   ['statisch: Startseite', 'GET', '/'],
-  ['statisch: verboten', 'GET', '/../server.ps1'],
+  // Laufwerkspfad (%5C = "\"). Ein "/../" entfernt fetch schon vor dem Senden, und unter Windows weist
+  // http.sys jedes ".." selbst ab, bevor der PowerShell-Server es sieht; so erreicht der Fall die Prüfung im Server.
+  ['statisch: verboten', 'GET', '/C:%5CWindows%5Cwin.ini'],
 
   // Export / Import
   ['export', 'GET', '/api/export'],
@@ -300,16 +304,18 @@ setupFixtures();
 const server = RUST_EXE
   ? spawn(RUST_EXE, ['--port', String(PORT), '--data-dir', P('data'), '--default-scan-root', P('scan'), '--dash-dir', ROOT],
     { stdio: 'ignore', windowsHide: true })
-  : spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'server.ps1'),
+  : spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'legacy', 'server.ps1'),
     '-Port', String(PORT), '-DataDirOverride', P('data'), '-DefaultScanRootOverride', P('scan')], { stdio: 'ignore', windowsHide: true });
-console.log(`Server: ${RUST_EXE ? `Rust (${RUST_EXE})` : 'PowerShell (server.ps1)'}`);
+console.log(`Server: ${RUST_EXE ? `Rust (${RUST_EXE})` : 'PowerShell (legacy/server.ps1)'}`);
 
 let failed = 0;
 const results = [];
 try {
   await waitForServer(server);
-  await request('POST', '/api/heartbeat', {});
+  // Der PowerShell-Server beendet sich nach 20 s ohne Heartbeat: regelmäßig einen senden (nicht Teil der Fälle)
+  let lastBeat = 0;
   for (const [name, method, urlPath, body, headers, rawBody, before] of CASES) {
+    if (Date.now() - lastBeat > 5000) { await request('POST', '/api/heartbeat', {}); lastBeat = Date.now(); }
     if (before) before();
     const response = await request(method, urlPath, body, headers, rawBody);
     results.push({ name, request: { method, path: urlPath, ...(body !== undefined && body !== null ? { body } : {}) }, response });
@@ -322,6 +328,7 @@ try {
   results.push({ name: 'sicherung der kaputten Datei', request: null, response: { backupCount: backups.length } });
 } finally {
   server.kill();
+  fs.rmSync(TMP, { recursive: true, force: true });
 }
 
 if (UPDATE) {
@@ -343,5 +350,4 @@ if (UPDATE) {
   console.log(`\n${results.length - failed} von ${results.length} Fällen wie in der Referenz.`);
 }
 
-fs.rmSync(TMP, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

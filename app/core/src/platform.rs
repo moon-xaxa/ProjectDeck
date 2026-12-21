@@ -99,7 +99,9 @@ pub fn open_folder(path: &str) -> io::Result<()> {
     {
         let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
         let explorer = Path::new(&root).join("explorer.exe");
-        detach(Command::new(explorer).arg(path).spawn()?);
+        // Immer in Anführungszeichen (wie server.ps1): explorer.exe trennt sonst an Kommas
+        use std::os::windows::process::CommandExt;
+        detach(Command::new(explorer).raw_arg(format!("\"{path}\"")).spawn()?);
         Ok(())
     }
     #[cfg(not(windows))]
@@ -570,14 +572,25 @@ pub fn folder_size(path: &str) -> u64 {
     total
 }
 
-/// Größe des Papierkorbs für das Laufwerk des Pfads: Some(0) = Papierkorb aus,
+/// Größe des Papierkorbs für das Laufwerk des Pfads: Some(0) = Papierkorb aus oder nicht vorhanden,
 /// Some(n) = höchstens n Bytes, None = unbekannt (oder nicht Windows).
 pub fn recycle_bin_limit(path: &str) -> Option<u64> {
     #[cfg(windows)]
     {
-        use windows_sys::Win32::Storage::FileSystem::GetVolumeNameForVolumeMountPointW;
+        use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetVolumeNameForVolumeMountPointW};
+        const DRIVE_FIXED: u32 = 3;
         let root = crate::paths::root_of(path)?;
-        let wide: Vec<u16> = root.encode_utf16().chain(std::iter::once(0)).collect();
+        let mut wide: Vec<u16> = root.encode_utf16().collect();
+        if wide.last() != Some(&(b'\\' as u16)) {
+            wide.push(b'\\' as u16); // GetDriveTypeW braucht den abschließenden Trenner
+        }
+        wide.push(0);
+        // Nur feste Laufwerke haben einen Papierkorb. Auf USB-Sticks, Netzlaufwerken und Freigaben
+        // würde "in den Papierkorb" endgültig löschen.
+        // SAFETY: Zeiger auf einen gültigen, nullterminierten Puffer.
+        if unsafe { GetDriveTypeW(wide.as_ptr()) } != DRIVE_FIXED {
+            return Some(0);
+        }
         let mut buf = [0u16; 64];
         // SAFETY: Zeiger auf gültige, nullterminierte Puffer; Länge stimmt.
         let ok = unsafe { GetVolumeNameForVolumeMountPointW(wide.as_ptr(), buf.as_mut_ptr(), buf.len() as u32) };
@@ -606,7 +619,18 @@ pub fn recycle_bin_limit(path: &str) -> Option<u64> {
 
 /// Ordner in den Papierkorb verschieben.
 pub fn move_to_trash(path: &str) -> Result<(), String> {
-    trash::delete(path).map_err(|e| e.to_string())
+    #[cfg(target_os = "macos")]
+    {
+        // Standard wäre über den Finder (AppleScript): braucht eine Extra-Erlaubnis, die die App nicht anfragt
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        let mut ctx = trash::TrashContext::default();
+        ctx.set_delete_method(DeleteMethod::NsFileManager);
+        ctx.delete(path).map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        trash::delete(path).map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! Projektliste bilden (Scan-Ordner + einzeln hinzugefügte), „Zuletzt geändert“ ermitteln,
 //! Projekt-Ansicht für das Fenster zusammenstellen.
 
-use crate::meta::{self, resolve_start_file};
+use crate::meta::{self, resolve_start_file, start_target_exists};
 use crate::model::Model;
 use crate::paths;
 use crate::Api;
@@ -288,7 +288,7 @@ impl Api {
         }
         let start_exists = match (&m.start, entry.missing) {
             (Some(s), false) if s.kind == "url" => true,
-            (Some(s), false) => resolve_start_file(&entry.path, &s.value).map(|f| Path::new(&f).is_file()).unwrap_or(false),
+            (Some(s), false) => resolve_start_file(&entry.path, &s.value).is_some_and(|f| start_target_exists(Path::new(&f))),
             _ => false,
         };
         let is_dashboard = self.cfg.dash_dir.as_deref().map(|d| paths::same(&entry.path, d)).unwrap_or(false);

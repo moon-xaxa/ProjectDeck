@@ -8,16 +8,14 @@
 $ErrorActionPreference = 'Stop'
 
 $Port        = 8765
-$DashDir     = $PSScriptRoot
+$DashDir     = Split-Path -Parent $PSScriptRoot      # Projektordner (dieses Skript liegt in legacy\)
 $Url         = "http://localhost:$Port/"
-$ServerFile  = Join-Path $DashDir 'server.ps1'
+$ServerFile  = Join-Path $PSScriptRoot 'server.ps1'
 $DataDir     = Join-Path $DashDir 'data'
 # Edge-Profil liegt unter %LOCALAPPDATA% (außerhalb des Projektordners).
-# Es enthält nur Zwischenspeicher und lässt sich jederzeit neu erzeugen: Fehlt es, wird es aus
-# $SeedProfileDir im Projektordner kopiert oder, falls auch das fehlt, von Edge neu angelegt.
+# Es enthält nur Zwischenspeicher und lässt sich jederzeit neu erzeugen: Fehlt es, legt Edge es neu an.
 # Ordnername stammt aus der Zeit vor der Umbenennung in ProjectDeck; bleibt, damit Fenstergröße usw. erhalten bleiben
-$ProfileDir     = Join-Path $env:LOCALAPPDATA 'Projekt-Dashboard\edge-profile'
-$SeedProfileDir = Join-Path $DataDir 'edge-profile'
+$ProfileDir = Join-Path $env:LOCALAPPDATA 'Projekt-Dashboard\edge-profile'
 $LogFile    = Join-Path $DataDir 'server.log'
 $WindowTitle = 'ProjectDeck'
 
@@ -142,25 +140,8 @@ public static class DashboardWindow {
     return [DashboardWindow]::Activate($WindowTitle)
 }
 
-# Legt das Edge-Profil auf C: an. Gibt es im Projektordner ein altes Profil, wird es ohne die
-# großen, von Edge selbst nachladbaren Caches übernommen (Fenstergröße, Zoom usw. bleiben erhalten).
-# Kopiert wird erst in einen Zwischenordner, damit ein abgebrochener Kopiervorgang kein halbes Profil hinterlässt.
+# Legt den Ordner für das Edge-Profil an, falls er fehlt (den Inhalt erzeugt Edge selbst)
 function Initialize-EdgeProfile {
-    if (Test-Path -LiteralPath $ProfileDir) { return }
-    $parent = Split-Path -Parent $ProfileDir
-    if (-not (Test-Path -LiteralPath $parent)) { [void](New-Item -ItemType Directory -Path $parent -Force) }
-    if (Test-Path -LiteralPath $SeedProfileDir) {
-        $tmp = "$ProfileDir.kopie"
-        if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
-        $robocopy = Join-Path $env:SystemRoot 'System32\robocopy.exe'
-        & $robocopy $SeedProfileDir $tmp /E /R:0 /W:0 /NFL /NDL /NJH /NJS /NP `
-            /XD component_crx_cache ProvenanceData Cache 'Code Cache' GPUCache GPUPersistentCache ShaderCache GrShaderCache DawnCache Crashpad BrowserMetrics `
-            /XF lockfile 'Singleton*' | Out-Null
-        if ($LASTEXITCODE -lt 8 -and (Test-Path -LiteralPath $tmp)) {
-            try { Rename-Item -LiteralPath $tmp -NewName (Split-Path -Leaf $ProfileDir); return } catch { }
-        }
-        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
-    }
     if (-not (Test-Path -LiteralPath $ProfileDir)) { [void](New-Item -ItemType Directory -Path $ProfileDir -Force) }
 }
 
@@ -212,7 +193,7 @@ try {
 
     if ($state -eq 'other') {
         Show-Message ("Port $Port wird bereits von einem anderen Programm verwendet.`n`n" +
-            "Bitte das andere Programm beenden oder in server.ps1 und start.ps1 einen anderen Port eintragen.") 'Error'
+            "Bitte das andere Programm beenden oder in start.ps1 (Variable `$Port) einen anderen Port eintragen.") 'Error'
         return
     }
 

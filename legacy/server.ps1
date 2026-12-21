@@ -31,7 +31,8 @@ $MaxCategories       = 50
 $MaxScanRoots        = 30
 $MaxManualPaths      = 500
 
-$DashDir         = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\')
+# Projektordner: dieses Skript liegt in legacy\, web\, data\ und assets\ liegen eine Ebene höher
+$DashDir         = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd('\')
 $DefaultScanRoot = Split-Path -Parent $DashDir           # Ordner, in dem das Dashboard liegt
 if ($DefaultScanRootOverride) { $DefaultScanRoot = [IO.Path]::GetFullPath($DefaultScanRootOverride).TrimEnd('\') }
 $WebDir          = Join-Path $DashDir 'web'
@@ -39,7 +40,7 @@ $DataDir         = Join-Path $DashDir 'data'
 if ($DataDirOverride) { $DataDir = [IO.Path]::GetFullPath($DataDirOverride).TrimEnd('\') }
 $DataFile        = Join-Path $DataDir 'dashboard.json'
 $LogFile         = Join-Path $DataDir 'server.log'
-$IconFile        = Join-Path $DashDir 'assets\icon.ico'
+$IconFile        = Join-Path $DashDir 'assets\icons\icon.ico'
 
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 $IC   = [StringComparison]::OrdinalIgnoreCase
@@ -56,10 +57,10 @@ foreach ($n in @('.git', 'node_modules', '.venv', 'venv', '__pycache__', 'dist',
                  'target', '.pytest_cache', '.mypy_cache', '.turbo', '.vercel', 'coverage', '.playwright-mcp')) {
     [void]$ExcludedDirNames.Add($n)
 }
-# Beim Dashboard-Projekt selbst zählen data\ (Edge-Profil, Log) und _vorlage\ nicht mit
+# Beim Dashboard-Projekt selbst zählen data\ (Daten, Log) und _lokal\ (Notizen) nicht mit
 $ExcludedFullPaths = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
 [void]$ExcludedFullPaths.Add($DataDir)
-[void]$ExcludedFullPaths.Add((Join-Path $DashDir '_vorlage'))
+[void]$ExcludedFullPaths.Add((Join-Path $DashDir '_lokal'))
 
 # Systemordner, die nie als Projekt oder Scan-Ordner hinzugefügt werden dürfen
 $ForbiddenRoots = New-Object System.Collections.Generic.List[string]
@@ -1532,7 +1533,7 @@ function Invoke-Request($Context) {
         try { Send-Error $res $e.Status $e.Message $e.Code $e.Params } catch { }
     } catch {
         Write-Log "Fehler bei $($req.HttpMethod) $($req.RawUrl): $($_.Exception.Message) $($_.InvocationInfo.PositionMessage)"
-        try { Send-Error $res 500 'Interner Fehler. Details in data\server.log.' 'internal' } catch { }
+        try { Send-Error $res 500 "Interner Fehler. Details in $LogFile." 'internal' } catch { }
     } finally {
         try { $res.Close() } catch { }
     }

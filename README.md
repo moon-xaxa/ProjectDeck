@@ -102,6 +102,18 @@ The user interface in `web/` is plain HTML, CSS and JavaScript with no build ste
 `app/core` (no Tauri dependency); `app/src-tauri` is a thin shell around it. All endpoints are described in
 [docs/API.md](docs/API.md).
 
+**Project layout**
+
+| Folder | Contents |
+|---|---|
+| `app/` | Tauri project: `core/` (backend), `src-tauri/` (app shell, icons, config) |
+| `web/` | user interface (HTML, CSS, JavaScript), translations in `web/i18n/`, demo data in `web/demo.js` |
+| `assets/` | app icon (`icon.svg`) and the PNG/ICO sizes made from it |
+| `docs/` | API description and README screenshots |
+| `tests/` | reference tests of the API (`api-test.mjs`, `golden/`) and the UI test of the real app (`e2e/`) |
+| `legacy/` | the older Windows-only version (see below) |
+| `.github/workflows/` | CI, UI test and release builds |
+
 **Tests**
 
 ```sh
@@ -109,15 +121,18 @@ cd app
 cargo test -p projectdeck-core
 cargo build -p projectdeck-core --features dev-server --bin api-server
 cd ..
-node tests/api-test.mjs --rust     # reference tests against the Rust backend
+node tests/api-test.mjs --rust     # reference tests against the Rust backend (Windows only)
 ```
+
+The UI test of the real app (`tests/e2e/`) runs in CI on Windows and Linux. Do not run it on your own
+computer: it deletes the app's data folder.
 
 **Demo mode:** open `web/index.html?demo` through any local web server (for example
 `python -m http.server` in `web/`) to try the interface with made-up projects. Nothing leaves the browser,
 and changes are gone after a reload. The screenshots above come from this mode.
 
-**Legacy version:** `server.ps1`, `start.ps1` and `install.ps1` are the older Windows-only version
-(a PowerShell server plus an Edge app window). It serves as the reference for the tests
+**Legacy version:** `legacy/` holds the older Windows-only version (a PowerShell server plus an Edge app
+window; `install.ps1` creates a desktop shortcut). It serves as the reference for the tests
 (`node tests/api-test.mjs` without `--rust`) and will be removed.
 
 ## License

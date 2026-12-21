@@ -163,7 +163,7 @@ impl Api {
         let log = log::Logger::new(cfg.data_dir.join("server.log"));
         let mut excluded_full = vec![cfg.data_dir.to_string_lossy().trim_end_matches(['\\', '/']).to_string()];
         if let Some(d) = &cfg.dash_dir {
-            excluded_full.push(paths::join(d, "_vorlage"));
+            excluded_full.push(paths::join(d, "_lokal"));
         }
         Api {
             cfg,
@@ -242,14 +242,27 @@ impl Api {
     /// Read-Model: dashboard.json lesen. Ist sie kaputt, wird sie als .bak-<Zeit> beiseitegelegt
     /// und es geht mit leeren Daten weiter.
     fn read_model(&self) -> model::Model {
-        let Ok(bytes) = std::fs::read(&self.data_file) else {
+        let parse = || -> Option<Result<model::Model, String>> {
+            let bytes = std::fs::read(&self.data_file).ok()?;
+            let text = String::from_utf8_lossy(&bytes);
+            let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+            Some(
+                serde_json::from_str::<Value>(text)
+                    .map_err(|e| e.to_string())
+                    .and_then(|v| model::Model::from_json(&v, self.default_root())),
+            )
+        };
+        let mut parsed = parse();
+        if matches!(parsed, Some(Err(_))) {
+            // Lesende Anfragen laufen ohne Schreibsperre: Schreibt gerade eine andere Anfrage über den
+            // Ersatzweg in save_model (Kopieren statt Umbenennen), ist die Datei kurz unvollständig.
+            // Erst nach einem zweiten Versuch gilt sie als kaputt.
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            parsed = parse();
+        }
+        let Some(parsed) = parsed else {
             return model::Model::empty(self.default_root());
         };
-        let text = String::from_utf8_lossy(&bytes);
-        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-        let parsed = serde_json::from_str::<Value>(text)
-            .map_err(|e| e.to_string())
-            .and_then(|v| model::Model::from_json(&v, self.default_root()));
         match parsed {
             Ok(m) => m,
             Err(err) => {

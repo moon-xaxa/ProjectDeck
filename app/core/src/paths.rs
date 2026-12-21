@@ -58,7 +58,8 @@ pub fn looks_absolute(s: &str) -> bool {
             let mut parts = rest.splitn(3, '\\');
             let server = parts.next().unwrap_or("");
             let share = parts.next().unwrap_or("");
-            return !server.is_empty() && !share.is_empty();
+            // \\?\C:\… und \\.\… sind Gerätepfade, keine Netzfreigaben: sie würden die Systemordner-Prüfung umgehen
+            return !server.is_empty() && !share.is_empty() && server != "?" && server != ".";
         }
         false
     } else {
@@ -93,7 +94,7 @@ pub fn root_of(p: &str) -> Option<String> {
             let mut parts = rest.split(['\\', '/']);
             let server = parts.next().unwrap_or("");
             let share = parts.next().unwrap_or("");
-            if !server.is_empty() && !share.is_empty() {
+            if !server.is_empty() && !share.is_empty() && server != "?" && server != "." {
                 return Some(format!("\\\\{server}\\{share}"));
             }
         }
@@ -351,6 +352,9 @@ mod tests {
         assert_eq!(normalize("\\\\srv\\share\\x\\").as_deref(), Some("\\\\srv\\share\\x"));
         assert_eq!(normalize("C:\\a<b"), None);
         assert_eq!(norm_or_none("relativ\\pfad"), None);
+        // Gerätepfade sind keine Netzfreigaben
+        assert_eq!(norm_or_none("\\\\?\\C:\\Windows"), None);
+        assert_eq!(norm_or_none("\\\\.\\C:\\Windows"), None);
     }
 
     #[test]

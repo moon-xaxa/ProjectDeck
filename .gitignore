@@ -1,23 +1,21 @@
-# Private Daten der alten Version (Projektdaten, Log, Edge-Profil) – nie veröffentlichen
+# Lokale Notizen (Pläne, Build-Notizen, Vorlage): nie veröffentlichen
+_lokal/
+# Sicherheitsnetz, falls solche Notizen doch einmal außerhalb von _lokal/ landen
+/PLAN*.md
+*-Probleme.md
+# Private Daten der alten Version (Projektdaten, Log): nie veröffentlichen
 data/
-# Fremde Vorlage – nicht veröffentlichen
-_vorlage/
 # Build-Ausgaben und Abhängigkeiten
 app/src-tauri/target/
 app/node_modules/
 app/src-tauri/gen/
+# Rust-Build-Ausgabe, falls CARGO_TARGET_DIR nicht gesetzt ist
+app/target/
+# Oberflächentest (tests/e2e): Abhängigkeiten und Ausgaben (Bildschirmfotos, Protokolle)
+tests/e2e/node_modules/
+tests/e2e/out/
 # Werkzeuge / System
 .playwright-mcp/
 *.log
 .DS_Store
 Thumbs.db
-# Rust-Build-Ausgabe, falls CARGO_TARGET_DIR nicht gesetzt ist
-app/target/
-# Lokale Notizen zum Bauen – nicht veröffentlichen
-*-Probleme.md
-# Planungsdateien mit Details zu diesem PC – nur lokal
-PLAN.md
-PLAN-APP.md
-# Oberflächentest (tests/e2e): Abhängigkeiten und Ausgaben (Bildschirmfotos, Protokolle)
-tests/e2e/node_modules/
-tests/e2e/out/
