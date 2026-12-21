@@ -138,6 +138,29 @@ fn on_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) {
     });
 }
 
+/// macOS: Der eingebaute Menüpunkt „Quit“ (⌘Q) beendet das Programm sofort über `NSApp terminate:`, ohne
+/// `CloseRequested` oder ein abfangbares `ExitRequested` (tauri-apps/tauri#9198). Deshalb ersetzt ein eigener
+/// Menüpunkt mit demselben Kürzel ihn; der schließt das Fenster wie ein Klick auf das X (`on_close_requested`).
+/// Nicht abfangbar bleiben „Beenden“ im Dock und Abmelden/Neustart des Mac.
+#[cfg(target_os = "macos")]
+const QUIT_MENU_ID: &str = "projectdeck-quit";
+
+#[cfg(target_os = "macos")]
+fn macos_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{Menu, MenuItem, MenuItemKind};
+    let menu = Menu::default(app)?;
+    // Das erste Untermenü ist das App-Menü; sein letzter Eintrag ist „Quit“
+    if let Some(app_menu) = menu.items()?.first().and_then(|i| i.as_submenu().cloned()) {
+        let items = app_menu.items()?;
+        if let Some(MenuItemKind::Predefined(_)) = items.last() {
+            app_menu.remove_at(items.len() - 1)?;
+            let text = format!("Quit {}", app.package_info().name);
+            app_menu.append(&MenuItem::with_id(app, QUIT_MENU_ID, text, true, Some("CmdOrCtrl+Q"))?)?;
+        }
+    }
+    Ok(menu)
+}
+
 /// Vorschlag für den ersten Scan-Ordner: ein vorhandener Projekte-Ordner im Benutzerordner
 fn default_scan_root(home: Option<PathBuf>, documents: Option<PathBuf>) -> Option<String> {
     let mut candidates = Vec::new();
@@ -186,6 +209,18 @@ fn main() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build());
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(macos_menu).on_menu_event(|app, event| {
+        if event.id().as_ref() == QUIT_MENU_ID {
+            match app.get_webview_window("main") {
+                // löst CloseRequested aus wie das X: erst speichern, dann schließen (danach endet das Programm)
+                Some(w) => {
+                    let _ = w.close();
+                }
+                None => app.exit(0),
+            }
+        }
+    });
     e2e_hooks(builder)
         .manage(PendingUpdate(Mutex::new(None)))
         .manage(CloseGuard::default())

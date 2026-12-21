@@ -428,7 +428,42 @@ async function main() {
     });
   });
 
-  // 4. Schließen ohne offene Änderungen geht sofort
+  // 4. Speichern beim Schließen, während im Text eines vorhandenen To-dos getippt wird
+  //    (der Text wird sonst erst beim Verlassen des Feldes übernommen, siehe commitTodoEdit in app.js)
+  await session('Speichern beim Schließen (To-do-Text)', async (driver) => {
+    const before = 'Aufgabe vor dem Schließen';
+    const after = `${before} geändert`;
+    await step('Panel öffnen, To-do anlegen', async () => {
+      await waitCards(driver, [...PROJECTS, NEW_NAME]);
+      await click(driver, '#grid article.card[data-project$="Gamma"] .card-title');
+      await driver.wait(async () => (await (await find(driver, '#panelTitle')).getText()) === 'Gamma', 10000);
+      const todo = await find(driver, '#todoPanel input[data-act="todo-new"]');
+      await todo.sendKeys(before, Key.ENTER);
+      await waitForData('Neues To-do', (d) => {
+        const p = projectEntry(d, 'Gamma');
+        return p && JSON.stringify(p.todos) === JSON.stringify([{ text: before, done: false }]);
+      });
+    });
+    await step('Im To-do-Text tippen, Fenster sofort schließen: Text steht in dashboard.json', async () => {
+      const closer = await startCloser();
+      const field = await find(driver, '#todoPanel input[data-act="todo-text-0"]');
+      await field.click();
+      await field.sendKeys(Key.END, ' geändert');
+      const t0 = performance.now();
+      closer.go();
+      const res = await withTimeout(closer.exited, 10000, 'Schließ-Helfer');
+      assert.ok(res.out.includes('closed'), `Schließen fehlgeschlagen: ${res.out.trim()}`);
+      assert.ok(await waitAppGone(15000), 'App läuft nach dem Schließen weiter');
+      const exitMs = Math.round(performance.now() - t0);
+      log(`    App beendet nach ${exitMs} ms`);
+      assert.ok(exitMs < 2500, `Fenster schloss erst nach ${exitMs} ms (Zeitlimit statt Rückmeldung der Oberfläche?)`);
+      const p = projectEntry(readDashboard(), 'Gamma');
+      assert.equal(p && p.todos && p.todos[0] && p.todos[0].text, after,
+        `To-do-Text vor dem Schließen ging verloren. Gespeichert: ${JSON.stringify(p)}`);
+    });
+  });
+
+  // 5. Schließen ohne offene Änderungen geht sofort
   await session('Schließen ohne Änderungen', async (driver) => {
     await step('Fenster schließt sofort, dashboard.json unverändert', async () => {
       await waitCards(driver, [...PROJECTS, NEW_NAME]);

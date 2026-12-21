@@ -984,6 +984,13 @@
     return li;
   }
 
+  // Ein To-do-Text im Panel wird erst beim Verlassen des Feldes übernommen (change). Vor dem Schließen des
+  // Fensters das Feld deshalb verlassen: change läuft dabei sofort und reiht das Speichern in saveChain ein.
+  function commitTodoEdit() {
+    const a = document.activeElement;
+    if (a && a.matches && a.matches('input.todo-text')) a.blur();
+  }
+
   function updateTodo(id, i, change) {
     const p = findProject(id);
     if (!p || !p.todos || !p.todos[i]) return;
@@ -2294,6 +2301,7 @@
     // Erst wenn das Zuhören steht, meldet sich die Oberfläche an (close_guard); sonst schließt das Fenster sofort.
     if (TAURI && window.__TAURI__.event) {
       window.__TAURI__.event.listen('projectdeck://close-requested', async () => {
+        commitTodoEdit();
         try { await flushSave(); } catch { /* Fehler zeigt save() selbst an */ }
         TAURI.invoke('close_ready').catch(() => {});
       }).then(() => TAURI.invoke('close_guard')).catch(() => {});
