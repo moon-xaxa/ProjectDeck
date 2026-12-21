@@ -25,11 +25,12 @@ window.I18N.en = {
   'err.unreachable': 'The dashboard server is not reachable.',
   'err.http': 'Error {status}',
   'load.failed': 'Could not load projects: {e}',
+  'load.retry': 'Try again',
   'load.currentGone': 'The open project is no longer in the list.',
 
   // Top bar
   'search.label': 'Search projects',
-  'search.placeholder': 'Search projects … (name, description, category, notes, path)',
+  'search.placeholder': 'Search projects, notes, to-dos …',
   'search.kbd': 'Ctrl K',
   'search.kbd@mac': '⌘ K',
   'top.refresh': 'Refresh',
@@ -76,6 +77,7 @@ window.I18N.en = {
   'empty.none': 'No projects found. Use “Add project” or the settings to add folders.',
   'empty.noMatch': 'No results for “{q}”.',
   'empty.filter': 'No projects match this filter.',
+  'empty.reset': 'Clear search and filters',
   'count.projects': ({ n }) => (n === 1 ? '1 project' : `${n} projects`),
   'count.of': ({ n, total }) => `${n} of ${total} projects`,
   'tag.manual': 'manual',

@@ -140,6 +140,8 @@
     todoOpen: new Set(),       // Karten mit aufgeklappter To-do-Liste (Projekt-IDs)
     todoDoneOpen: new Set(),   // Projekte mit aufgeklapptem Bereich „Erledigt“
     todoInput: {},             // angefangene Eingaben im Feld „Neue Aufgabe“ (überstehen das Neuzeichnen)
+    linkInput: {},             // angefangene Links je Projekt (überstehen das Schließen des Panels)
+    lastInput: 0,              // Zeitpunkt des letzten Tastendrucks (Update-Frage wartet, solange getippt wird)
   };
 
   // ------------------------------------------------------------ DOM-Helfer
@@ -172,12 +174,13 @@
   }
 
   // ------------------------------------------------------------ Ansicht merken
+  // Ohne den Suchtext: Nach einem Neustart sähe es sonst so aus, als fehlten Projekte.
   function loadView() {
     const def = { search: '', status: 'alle', sort: 'deadline', cat: CAT_ALL, group: false, showHidden: false };
     try {
       const v = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
       return {
-        search: typeof v.search === 'string' ? v.search : def.search,
+        search: def.search,
         status: FILTERS.includes(v.status) ? v.status : def.status,
         sort: SORTS.includes(v.sort) ? v.sort : def.sort,
         cat: typeof v.cat === 'string' && v.cat ? v.cat : def.cat,
@@ -190,7 +193,8 @@
   }
 
   function saveView() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state.view)); } catch { /* egal */ }
+    const { search, ...view } = state.view;
+    try { localStorage.setItem(LS_KEY, JSON.stringify(view)); } catch { /* egal */ }
   }
 
   // ------------------------------------------------------------ API
@@ -320,6 +324,8 @@
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const diff = Math.round((d - today) / DAY);
+    // Fertige Projekte: nur das Datum, kein „überfällig“ oder „noch 3 Tage“
+    if (status === 'fertig') return { text: '', cls: 'done', date: fmtDate.format(d), diff };
     let text, cls = '';
     if (diff < 0) {
       const n = -diff;
@@ -333,7 +339,6 @@
       text = t('deadline.left', { n: diff });
       if (diff <= 3) cls = 'soon';
     }
-    if (status === 'fertig') cls = 'done';   // erledigte Projekte nicht mehr warnen
     return { text, cls, date: fmtDate.format(d), diff };
   }
 
@@ -366,8 +371,21 @@
   // ------------------------------------------------------------ Toasts & Banner
   function toast(message, kind = 'error', ms = 4500) {
     const box = el('div', kind === 'info' ? 'toast info' : 'toast', message);
-    $('toasts').appendChild(box);
-    setTimeout(() => box.remove(), ms);
+    const wrap = $('toasts');
+    wrap.appendChild(box);
+    raiseToasts(wrap);
+    setTimeout(() => {
+      box.remove();
+      if (!wrap.children.length && wrap.hidePopover && wrap.matches(':popover-open')) wrap.hidePopover();
+    }, ms);
+  }
+
+  // Offene Dialoge liegen in der obersten Ebene des Browsers und würden Meldungen verdecken (z-index hilft nicht).
+  // Als Popover kommen die Meldungen auch dorthin; erneut geöffnet liegen sie über später geöffneten Dialogen.
+  function raiseToasts(wrap) {
+    if (!wrap.showPopover) return;      // ältere WebViews: wie bisher
+    if (wrap.matches(':popover-open')) wrap.hidePopover();
+    wrap.showPopover();
   }
 
   let failedBeats = 0;
@@ -471,15 +489,22 @@
       btn.classList.add('spinning');
     }
     try {
-      // Laufende Speichervorgänge abwarten, sonst kann die Antwort ältere Daten enthalten
-      await state.saveChain;
-      // Ausgeblendete immer mitladen, gefiltert wird im Browser
-      const data = await api('GET', `/api/projects?hidden=1${manual ? '&refresh=1' : ''}${quick ? '&quick=1' : ''}`);
+      // Laufende Speichervorgänge abwarten, sonst kann die Antwort ältere Daten enthalten. Kommt während des
+      // Ladens ein neuer dazu, noch einmal laden.
+      let data;
+      for (let i = 0; i < 3; i++) {
+        const chain = state.saveChain;
+        await chain;
+        // Ausgeblendete immer mitladen, gefiltert wird im Browser
+        data = await api('GET', `/api/projects?hidden=1${manual ? '&refresh=1' : ''}${quick ? '&quick=1' : ''}`);
+        if (chain === state.saveChain) break;
+      }
       state.projects = Array.isArray(data.projects) ? data.projects : [];
       state.settings = data.settings || state.settings;
       state.warnings = readWarnings(data);
       const firstRun = Boolean(data.firstRun);
       state.loaded = true;
+      state.loadError = '';
       state.lastLoad = Date.now();
       const v = state.view.cat;
       if (v !== CAT_ALL && v !== CAT_NONE && !categories().some((c) => c.name === v)) {
@@ -498,7 +523,10 @@
       if (firstRun && !state.welcomeShown && !document.querySelector('dialog[open]')) openWelcome();
       if (state.projects.some((p) => p.lastModifiedPending)) loadModified();
     } catch (e) {
-      toast(t('load.failed', { e: e.message }));
+      const msg = t('load.failed', { e: e.message });
+      toast(msg);
+      // Noch gar nichts geladen: Meldung stehen lassen, sonst bliebe die Seite leer
+      if (!state.loaded) { state.loadError = msg; render(); }
     }
   }
 
@@ -640,15 +668,13 @@
     const empty = $('empty');
     const visibleTotal = state.projects.filter((p) => !p.hidden || state.view.showHidden).length;
     if (!state.loaded) {
-      empty.hidden = true;
+      if (state.loadError) showEmpty(state.loadError, t('load.retry'), () => load(true));
+      else empty.hidden = true;
     } else if (visibleTotal === 0) {
-      empty.textContent = t('empty.none');
-      empty.hidden = false;
+      showEmpty(t('empty.none'));
     } else if (list.length === 0) {
-      empty.textContent = state.view.search.trim()
-        ? t('empty.noMatch', { q: state.view.search.trim() })
-        : t('empty.filter');
-      empty.hidden = false;
+      showEmpty(state.view.search.trim() ? t('empty.noMatch', { q: state.view.search.trim() }) : t('empty.filter'),
+        t('empty.reset'), resetFilters);
     } else {
       empty.hidden = true;
     }
@@ -673,6 +699,31 @@
         if (target.type === 'text') target.setSelectionRange(target.value.length, target.value.length);
       }
     }
+  }
+
+  // Hinweis statt der Karten, auf Wunsch mit Knopf darunter
+  function showEmpty(text, label, action) {
+    const empty = $('empty');
+    // Unverändert stehen lassen, damit ein Neuzeichnen dem Knopf nicht den Fokus nimmt
+    if (empty.hidden || empty.dataset.key !== `${text}|${label || ''}`) {
+      empty.dataset.key = `${text}|${label || ''}`;
+      empty.replaceChildren(el('span', null, text));
+      if (label) {
+        const b = el('button', 'btn', label);
+        b.type = 'button';
+        b.addEventListener('click', action);
+        empty.appendChild(b);
+      }
+    }
+    empty.hidden = false;
+  }
+
+  function resetFilters() {
+    Object.assign(state.view, { search: '', status: 'alle', cat: CAT_ALL });
+    $('search').value = '';
+    saveView();
+    render();
+    $('search').focus();
   }
 
   function renderSidebar(base) {
@@ -776,7 +827,8 @@
       const info = deadlineInfo(p.deadline, p.status);
       if (info) {
         if (info.cls) dl.classList.add(info.cls);
-        dl.append(el('span', 'strong', info.text), el('span', null, `· ${info.date}`));
+        if (info.text) dl.append(el('span', 'strong', info.text), el('span', null, `· ${info.date}`));
+        else dl.appendChild(el('span', null, info.date));
       } else {
         dl.appendChild(el('span', null, t('card.noDeadline')));
       }
@@ -1106,8 +1158,9 @@
     $('desc').value = state.draft.description;
     $('deadline').value = state.draft.deadline || '';
     $('notes').value = state.draft.notes;
-    $('linkTitle').value = '';
-    $('linkUrl').value = '';
+    const link = state.linkInput[id] || {};
+    $('linkTitle').value = link.title || '';
+    $('linkUrl').value = link.url || '';
     renderCatSel();
     renderSegments();
     renderDeadlineHint();
@@ -1313,6 +1366,7 @@
     state.draft.links.push({ title: title.slice(0, 200), url });
     $('linkTitle').value = '';
     $('linkUrl').value = '';
+    delete state.linkInput[state.current];
     renderLinks();
     changed();
     $('linkTitle').focus();
@@ -1390,6 +1444,12 @@
     return state.saveChain;
   }
 
+  // Feld geleert: gespeichertes Ziel dieses Typs entfernen
+  function clearStart(type) {
+    const p = findProject(state.current);
+    if (p && p.start && p.start.type === type) saveStart(null);
+  }
+
   async function testStart() {
     const id = state.current;
     if (!id) return;
@@ -1434,8 +1494,9 @@
       const updated = await api('PUT', '/api/project', { id, ...data });
       const idx = state.projects.findIndex((p) => p.id === id);
       if (idx >= 0 && updated) {
-        // Falls inzwischen weiter getippt wurde, Entwurf behalten
-        if (state.current === id && state.draft) Object.assign(updated, cloneMeta(state.draft));
+        // Falls inzwischen weiter getippt oder auf der Karte ein To-do geändert wurde: Stand der Oberfläche behalten
+        // (die Änderung wird gleich danach gespeichert)
+        Object.assign(updated, cloneMeta(state.projects[idx]));
         state.projects[idx] = updated;
         render();
       }
@@ -2247,6 +2308,9 @@
       changed();
     });
     $('linkForm').addEventListener('submit', addLink);
+    $('linkForm').addEventListener('input', () => {
+      state.linkInput[state.current] = { title: $('linkTitle').value, url: $('linkUrl').value };
+    });
 
     // Startziel: Speichern erst bei "change" (Verlassen des Feldes / Enter), nicht bei jedem Tastendruck
     $('startCand').addEventListener('change', (e) => {
@@ -2258,11 +2322,13 @@
     $('startFileInput').addEventListener('change', (e) => {
       const v = e.target.value.trim().replace(/^"+|"+$/g, '');
       if (v) saveStart({ type: 'file', value: v });
+      else clearStart('file');
     });
     $('startUrlInput').addEventListener('change', (e) => {
       const v = normalizeUrl(e.target.value);
       e.target.value = v;
       if (v) saveStart({ type: 'url', value: v });
+      else clearStart('url');
     });
     for (const id of ['startFileInput', 'startUrlInput']) {
       $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
@@ -2274,6 +2340,7 @@
       await testStart();
     });
 
+    document.addEventListener('keydown', () => { state.lastInput = Date.now(); }, true);
     document.addEventListener('keydown', (e) => {
       // Offene Dialoge regeln Esc und Tab selbst
       if (document.querySelector('dialog[open]')) return;
@@ -2343,8 +2410,15 @@
   async function checkForUpdate() {
     let info;
     try { info = await TAURI.invoke('update_check'); } catch { return; }
-    if (!info) return;
-    if (document.querySelector('dialog[open]')) { setTimeout(checkForUpdate, 60000); return; }
+    if (info) offerUpdate(info);
+  }
+
+  // Nicht mitten in einer Eingabe oder über einem offenen Dialog fragen
+  function offerUpdate(info) {
+    if (document.querySelector('dialog[open]') || Date.now() - state.lastInput < 15000) {
+      setTimeout(() => offerUpdate(info), 5000);
+      return;
+    }
     confirmAction({
       title: t('update.title'),
       text: t('update.text', { version: info.version }),

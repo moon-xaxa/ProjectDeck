@@ -38,7 +38,7 @@
     <label class="search">
       <span class="visually-hidden" data-i18n="search.label">Projekte durchsuchen</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="search" type="search" data-i18n-ph="search.placeholder" placeholder="Projekte durchsuchen … (Name, Beschreibung, Kategorie, Notizen, Pfad)" autocomplete="off" spellcheck="false" aria-keyshortcuts="/ Control+K">
+      <input id="search" type="search" data-i18n-ph="search.placeholder" placeholder="Projekte, Notizen, To-dos … durchsuchen" autocomplete="off" spellcheck="false" aria-keyshortcuts="/ Control+K">
       <kbd class="search-kbd" aria-hidden="true" data-i18n="search.kbd">Strg K</kbd>
     </label>
 
@@ -410,7 +410,7 @@
     </form>
   </dialog>
 
-  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite" popover="manual"></div>
 
   <script src="i18n/de.js"></script>
   <script src="i18n/en.js"></script>

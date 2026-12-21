@@ -27,11 +27,12 @@ window.I18N.de = {
   'err.unreachable': 'Der Dashboard-Server ist nicht erreichbar.',
   'err.http': 'Fehler {status}',
   'load.failed': 'Projekte konnten nicht geladen werden: {e}',
+  'load.retry': 'Erneut versuchen',
   'load.currentGone': 'Das geöffnete Projekt ist nicht mehr in der Liste.',
 
   // Kopfzeile
   'search.label': 'Projekte durchsuchen',
-  'search.placeholder': 'Projekte durchsuchen … (Name, Beschreibung, Kategorie, Notizen, Pfad)',
+  'search.placeholder': 'Projekte, Notizen, To-dos … durchsuchen',
   'search.kbd': 'Strg K',
   'search.kbd@mac': '⌘ K',
   'top.refresh': 'Aktualisieren',
@@ -78,6 +79,7 @@ window.I18N.de = {
   'empty.none': 'Keine Projekte gefunden. Über „Projekt hinzufügen“ oder die Einstellungen kannst du Ordner aufnehmen.',
   'empty.noMatch': 'Kein Treffer für »{q}«.',
   'empty.filter': 'Keine Projekte mit diesem Filter.',
+  'empty.reset': 'Suche und Filter zurücksetzen',
   'count.projects': ({ n }) => (n === 1 ? '1 Projekt' : `${n} Projekte`),
   'count.of': ({ n, total }) => `${n} von ${total} Projekten`,
   'tag.manual': 'manuell',
