@@ -43,6 +43,8 @@ pub struct Meta {
     pub todos: Vec<Value>,
     pub start: Option<Start>,
     pub updated_at: Value,
+    /// Kennung des Ordners (platform::folder_id), damit ein umbenannter Ordner wiedererkannt wird
+    pub folder_id: Option<String>,
 }
 
 impl Meta {
@@ -59,7 +61,23 @@ impl Meta {
         m.insert("todos".into(), Value::Array(self.todos.clone()));
         m.insert("start".into(), start_json(&self.start));
         m.insert("updatedAt".into(), self.updated_at.clone());
+        if let Some(id) = &self.folder_id {
+            m.insert("folderId".into(), Value::String(id.clone()));
+        }
         Value::Object(m)
+    }
+
+    /// Nur Standardwerte: Hier ginge nichts verloren.
+    pub fn is_blank(&self) -> bool {
+        self.category.is_none()
+            && self.description.is_empty()
+            && self.status == VALID_STATUS[0]
+            && self.priority == VALID_PRIORITY[1]
+            && self.deadline.is_none()
+            && self.notes.trim().is_empty()
+            && self.links.is_empty()
+            && self.todos.is_empty()
+            && self.start.is_none()
     }
 }
 
@@ -127,6 +145,7 @@ pub fn stored_meta(model: &Model, id: &str) -> Meta {
         todos: clean_todos(field_of(e, "todos")),
         start: clean_start(field_of(e, "start")),
         updated_at: field_of(e, "updatedAt").cloned().unwrap_or(Value::Null),
+        folder_id: as_str(field_of(e, "folderId")).map(String::from),
     }
 }
 

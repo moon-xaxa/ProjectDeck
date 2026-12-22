@@ -15,19 +15,48 @@ use std::path::Path;
 
 static NULL: Value = Value::Null;
 
+/// Heißen in der Seitenleiste schon so (Deutsch und Englisch)
+const RESERVED_CATEGORIES: [&str; 4] = ["Alle", "Ohne Kategorie", "All", "No category"];
+
 fn bad(code: &'static str, msg: &str) -> ApiError {
     ApiError::new(400, code, msg)
+}
+
+/// Alle Pfade der Sicherung haben die Schreibweise eines anderen Systems (z. B. Windows-Sicherung auf dem Mac)
+fn from_other_system(data: &Value) -> bool {
+    let mut all: Vec<&str> = Vec::new();
+    if let Some(Value::Object(p)) = field(data, "projects") {
+        all.extend(p.keys().map(String::as_str));
+    }
+    for key in ["scanRoots", "manualPaths", "hiddenPaths"] {
+        if let Some(Value::Array(list)) = field(data, "settings").and_then(|s| field(s, key)) {
+            all.extend(list.iter().filter_map(Value::as_str));
+        }
+    }
+    all.iter().any(|p| paths::is_foreign(p)) && !all.iter().any(|p| paths::norm_or_none(p).is_some())
+}
+
+/// Mehr, als PUT /api/project annimmt
+pub(crate) fn over_limits(m: &meta::Meta) -> bool {
+    let title_len = |l: &Value| ulen(l.get("title").and_then(Value::as_str).unwrap_or(""));
+    let text_len = |t: &Value| ulen(t.get("text").and_then(Value::as_str).unwrap_or(""));
+    ulen(&m.notes) > 20000
+        || ulen(&m.description) > 200
+        || m.links.len() > 30
+        || m.links.iter().any(|l| title_len(l) > 200)
+        || m.todos.len() > 200
+        || m.todos.iter().any(|t| text_len(t) > 300)
 }
 
 impl Api {
     /// Resolve-Project: Eintrag aus der aktuellen Projektliste (inkl. ausgeblendeter), sonst 404.
     /// So werden nie beliebige Pfade aus der Anfrage verwendet.
-    fn resolve_project(&self, model: &Model, raw_id: Option<&Value>) -> ApiResult<Entry> {
+    pub(crate) fn resolve_project(&self, model: &Model, raw_id: Option<&Value>) -> ApiResult<Entry> {
         let Some(raw) = as_str(raw_id) else {
             return Err(bad("project_id_missing", "Projekt-ID fehlt."));
         };
         if paths::looks_like_id(raw) {
-            if let Some(id) = paths::norm_or_none(raw) {
+            if let Some(id) = paths::norm_or_none(raw).map(|id| self.follow_move(id)) {
                 if let Some(e) = entries(model, true).entries.into_iter().find(|e| paths::same(&e.path, &id)) {
                     return Ok(e);
                 }
@@ -42,24 +71,37 @@ impl Api {
         let include_hidden = req.query("hidden").as_deref() == Some("1");
         let force = req.query("refresh").as_deref() == Some("1");
         let quick = req.query("quick").as_deref() == Some("1");
-        let model = self.read_model();
+        // Umbenannte Ordner wiedererkennen, bevor die Liste entsteht
+        self.sync_folders();
+        let model = self.read_model()?;
         // Noch nie etwas gespeichert (oder Datei war kaputt): Fenster zeigt die Ersteinrichtung
         let first_run = !self.data_file.exists();
         let res = entries(&model, include_hidden);
-        let list: Vec<Value> = res.entries.iter().map(|e| self.project_view(&model, e, force, quick)).collect();
+        let list = self.project_views(&model, &res.entries, force, quick);
         let hidden_count = if include_hidden {
             res.entries.iter().filter(|e| e.hidden).count()
         } else {
             entries(&model, true).entries.iter().filter(|e| e.hidden).count()
         };
-        Ok(Response::ok(json!({
+        let mut out = json!({
             "projects": list,
             "warnings": res.warnings,
             "warningItems": res.warning_items,
             "hiddenCount": hidden_count,
             "firstRun": first_run,
             "settings": model.settings_view(self.default_root()),
-        })))
+        });
+        // Nur wenn es etwas zu melden gibt: beiseitegelegte kaputte Datei, umbenannte Ordner
+        if first_run {
+            if let Some(name) = self.backups("dashboard.json.bak-").into_iter().next() {
+                out["brokenFile"] = Value::String(name);
+            }
+        }
+        let moved = self.moved.lock().unwrap_or_else(|p| p.into_inner());
+        if !moved.is_empty() {
+            out["moved"] = moved.iter().map(|(from, to)| json!({ "from": from, "to": to })).collect();
+        }
+        Ok(Response::ok(out))
     }
 
     // ------------------------------------------------------------ Projekt anlegen
@@ -74,7 +116,10 @@ impl Api {
         if let Some((code, text)) = paths::folder_name_problem(&name) {
             return Err(bad(code, text));
         }
-        let model = self.read_model();
+        let mut model = self.read_model()?;
+        if self.follow_renamed(&mut model) {
+            self.save_model(&model)?;
+        }
         if model.scan_roots.is_empty() {
             return Err(bad(
                 "no_scan_root",
@@ -108,12 +153,23 @@ impl Api {
                 .with("name", name.clone())
                 .with("root", root.clone()));
         }
+        // Von einem früheren Ordner gleichen Namens können noch Angaben da sein: nicht still übernehmen
+        let old_data = model.project(&full).is_some() && !stored_meta(&model, &full).is_blank();
+        let old_choice = ps_str(field(&body, "oldData"));
+        if old_data && old_choice != "keep" && old_choice != "discard" {
+            return Err(ApiError::new(409, "old_data", format!("Zu »{name}« gibt es noch Angaben von einem früheren Ordner."))
+                .with("name", name));
+        }
         if let Err(e) = std::fs::create_dir_all(&full) {
             self.log(&format!("Ordner konnte nicht angelegt werden ({full}): {e}"));
             return Err(ApiError::new(500, "create_failed", format!("Der Ordner konnte nicht angelegt werden: {e}"))
                 .with("detail", e.to_string()));
         }
         self.log(&format!("Projekt angelegt: {full}"));
+        if old_data && old_choice == "discard" {
+            model.remove_project(&full);
+            self.save_model(&model)?;
+        }
         let entry = self.resolve_project(&model, Some(&Value::String(full)))?;
         Ok(Response::created(self.project_view(&model, &entry, true, false)))
     }
@@ -122,7 +178,7 @@ impl Api {
 
     pub(crate) fn put_project(&self, req: &Request) -> ApiResult<Response> {
         let body = req.json_object(MAX_BODY_BYTES)?;
-        let mut model = self.read_model();
+        let mut model = self.read_model()?;
         let entry = self.resolve_project(&model, field(&body, "id"))?;
         let id = entry.path.clone();
         let cur = stored_meta(&model, &id);
@@ -291,6 +347,7 @@ impl Api {
             todos,
             start,
             updated_at: Value::String(now_iso()),
+            folder_id: platform::folder_id(&id).or(cur.folder_id),
         };
         model.remove_project(&id);
         model.set_project(&id, stored.to_stored());
@@ -350,7 +407,7 @@ impl Api {
 
     pub(crate) fn delete_project(&self, req: &Request) -> ApiResult<Response> {
         let body = req.json_object(MAX_BODY_BYTES)?;
-        let model = self.read_model();
+        let model = self.read_model()?;
         let entry = self.resolve_project(&model, field(&body, "id"))?;
         let full = entry.path.clone();
         if entry.source != "scan" {
@@ -370,6 +427,19 @@ impl Api {
         }
         if !paths::dir_exists(&full) {
             return Err(ApiError::new(404, "folder_gone", "Der Ordner existiert nicht mehr."));
+        }
+        // Löschschutz: persönliche Ordner (Dokumente, Desktop …) und Ordner, in denen ein Scan-Ordner oder die
+        // eigenen Daten liegen
+        let data_dir = paths::norm_or_none(&self.cfg.data_dir.to_string_lossy());
+        if paths::is_protected(&full)
+            || model.scan_roots.iter().any(|r| paths::inside(r, &full))
+            || data_dir.is_some_and(|d| paths::inside(&d, &full))
+        {
+            return Err(ApiError::new(
+                403,
+                "delete_protected",
+                "Dieser Ordner ist geschützt: Er enthält persönliche Dateien, Systemdateien oder einen anderen Scan-Ordner. Bei Bedarf bitte selbst im Explorer löschen.",
+            ));
         }
         let name = paths::leaf(&full);
 
@@ -440,7 +510,7 @@ impl Api {
         }
 
         // 4. Dashboard-Daten des Projekts entfernen
-        let mut model = self.read_model();
+        let mut model = self.read_model()?;
         model.remove_project(&full);
         if let Some(i) = find_in(&model.hidden_paths, &full) {
             model.hidden_paths.remove(i);
@@ -455,7 +525,7 @@ impl Api {
 
     pub(crate) fn hide_project(&self, req: &Request) -> ApiResult<Response> {
         let body = req.json_object(MAX_BODY_BYTES)?;
-        let mut model = self.read_model();
+        let mut model = self.read_model()?;
         let mut entry = self.resolve_project(&model, field(&body, "id"))?;
         let Some(hide) = field(&body, "hidden").and_then(Value::as_bool) else {
             return Err(bad("hidden_not_bool", "„hidden“ muss true oder false sein."));
@@ -478,7 +548,7 @@ impl Api {
 
     pub(crate) fn add_manual(&self, req: &Request) -> ApiResult<Response> {
         let body = req.json_object(MAX_BODY_BYTES)?;
-        let mut model = self.read_model();
+        let mut model = self.read_model()?;
         let path = paths::check_new_folder(&ps_str(field(&body, "path")))?;
 
         if let Some(e) = entries(&model, true).entries.into_iter().find(|e| paths::same(&e.path, &path)) {
@@ -523,6 +593,7 @@ impl Api {
                 m.description = desc;
             }
             m.updated_at = Value::String(now_iso());
+            m.folder_id = platform::folder_id(&path).or(m.folder_id);
             model.set_project(&path, m.to_stored());
         }
         self.save_model(&model)?;
@@ -533,7 +604,7 @@ impl Api {
 
     pub(crate) fn remove_manual(&self, req: &Request) -> ApiResult<Response> {
         let body = req.json_object(MAX_BODY_BYTES)?;
-        let mut model = self.read_model();
+        let mut model = self.read_model()?;
         let entry = self.resolve_project(&model, field(&body, "id"))?;
         if entry.source != "manual" {
             return Err(bad(
@@ -555,7 +626,7 @@ impl Api {
 
     pub(crate) fn relocate_manual(&self, req: &Request) -> ApiResult<Response> {
         let body = req.json_object(MAX_BODY_BYTES)?;
-        let mut model = self.read_model();
+        let mut model = self.read_model()?;
         let entry = self.resolve_project(&model, field(&body, "id"))?;
         if entry.source != "manual" {
             return Err(bad("relocate_not_manual", "Nur bei manuell hinzugefügten Projekten lässt sich der Pfad ändern."));
@@ -591,7 +662,7 @@ impl Api {
         let Some(Value::Array(raw)) = field(&body, "scanRoots") else {
             return Err(bad("scanroots_not_list", "„scanRoots“ muss eine Liste sein."));
         };
-        let mut model = self.read_model();
+        let mut model = self.read_model()?;
         let mut new: Vec<String> = Vec::new();
         for r in raw {
             let Some(r) = r.as_str() else {
@@ -626,7 +697,7 @@ impl Api {
         let Some(Value::Array(raw)) = field(&body, "categories") else {
             return Err(bad("categories_not_list", "„categories“ muss eine Liste sein."));
         };
-        let mut model = self.read_model();
+        let mut model = self.read_model()?;
         let mut new_list: Vec<Category> = Vec::new();
         // alter Name (klein) -> neuer Name (None = gelöscht)
         let mut map: HashMap<String, Option<String>> =
@@ -643,7 +714,7 @@ impl Api {
             if name.is_empty() || ulen(&name) > 40 {
                 return Err(bad("category_name_length", "Kategorienamen müssen 1 bis 40 Zeichen lang sein.").with("max", 40));
             }
-            if crate::util::eq_ic(&name, "Ohne Kategorie") || crate::util::eq_ic(&name, "Alle") {
+            if RESERVED_CATEGORIES.iter().any(|r| crate::util::eq_ic(&name, r)) {
                 return Err(bad("category_reserved", &format!("Der Name »{name}« ist reserviert.")).with("name", name));
             }
             if new_list.iter().any(|x| crate::util::eq_ic(&x.name, &name)) {
@@ -694,7 +765,7 @@ impl Api {
         let raw = ps_str(field(&body, "initial"));
         let mut initial = paths::norm_or_none(raw.trim().trim_matches('"')).filter(|p| paths::dir_exists(p));
         if initial.is_none() {
-            let model = self.read_model();
+            let model = self.read_model()?;
             initial = model.scan_roots.first().cloned().or_else(|| self.default_root().map(String::from));
         }
         let picked = self.dialogs.pick_folder(initial.as_deref().map(Path::new), "Projektordner auswählen");
@@ -704,12 +775,12 @@ impl Api {
 
     // ------------------------------------------------------------ Export / Import
 
-    fn export_doc(&self) -> Value {
-        json!({ "app": "projectdeck", "exportedAt": now_iso(), "data": self.read_model().doc() })
+    fn export_doc(&self) -> ApiResult<Value> {
+        Ok(json!({ "app": "projectdeck", "exportedAt": now_iso(), "data": self.read_model()?.doc() }))
     }
 
     pub(crate) fn export(&self) -> ApiResult<Response> {
-        Ok(Response::ok(self.export_doc()))
+        Ok(Response::ok(self.export_doc()?))
     }
 
     /// Nur im Programm: Sicherung über „Speichern unter“ ablegen (Downloads gehen im Fenster nicht zuverlässig).
@@ -723,7 +794,7 @@ impl Api {
         let Some(target) = self.dialogs.save_file(None, &name, "Sicherung speichern") else {
             return Ok(Response::ok(json!({ "path": null })));
         };
-        let text = serde_json::to_string_pretty(&self.export_doc()).map_err(ApiError::internal)?;
+        let text = serde_json::to_string_pretty(&self.export_doc()?).map_err(ApiError::internal)?;
         std::fs::write(&target, text.as_bytes())?;
         let shown = target.to_string_lossy().into_owned();
         self.log(&format!("Sicherung exportiert: {shown}"));
@@ -758,10 +829,22 @@ impl Api {
             }
             Some(_) => return Err(invalid()),
         }
+        if from_other_system(data) {
+            return Err(bad(
+                "import_other_system",
+                "Die Sicherung stammt von einem anderen Betriebssystem. Ihre Ordnerpfade gibt es hier nicht, deshalb wurde nichts geändert.",
+            ));
+        }
         let mut model = Model::from_json(data, self.default_root()).map_err(|_| invalid())?;
+        // Über den Grenzen von PUT /api/project ließe sich das Projekt danach nicht mehr speichern
+        if let Some((path, _)) = model.projects.iter().find(|(p, _)| over_limits(&stored_meta(&model, p))) {
+            return Err(bad("import_limits", &format!("Die Angaben zu »{path}« sind zu umfangreich. Es wurde nichts geändert."))
+                .with("path", path.clone()));
+        }
         // Nur bekannte Felder übernehmen; ungültige Werte ersetzt das Lesen später durch Standardwerte
-        const KNOWN: [&str; 10] =
-            ["category", "description", "status", "priority", "deadline", "notes", "links", "todos", "start", "updatedAt"];
+        const KNOWN: [&str; 11] = [
+            "category", "description", "status", "priority", "deadline", "notes", "links", "todos", "start", "updatedAt", "folderId",
+        ];
         for (_, v) in model.projects.iter_mut() {
             let mut clean = Map::new();
             for k in KNOWN {
@@ -776,16 +859,7 @@ impl Api {
         if self.data_file.exists() {
             let name = format!("dashboard.json.vor-import-{}", crate::util::local_stamp(true));
             std::fs::copy(&self.data_file, self.cfg.data_dir.join(&name))?;
-            // Nur die letzten 5 Sicherungen behalten (Namen sind nach Zeit sortierbar)
-            let mut old: Vec<_> = std::fs::read_dir(&self.cfg.data_dir)?
-                .flatten()
-                .map(|e| e.file_name().to_string_lossy().into_owned())
-                .filter(|n| starts_with_ic(n, "dashboard.json.vor-import-"))
-                .collect();
-            old.sort_by(|a, b| b.cmp(a));
-            for f in old.into_iter().skip(5) {
-                let _ = std::fs::remove_file(self.cfg.data_dir.join(f));
-            }
+            self.prune_backups("dashboard.json.vor-import-", 5);
             backup = Some(name);
         }
         self.save_model(&model)?;
@@ -801,7 +875,7 @@ impl Api {
     // ------------------------------------------------------------ Startkandidaten
 
     pub(crate) fn start_candidates(&self, req: &Request) -> ApiResult<Response> {
-        let model = self.read_model();
+        let model = self.read_model()?;
         let id = req.query("id").map(Value::String);
         let entry = self.resolve_project(&model, id.as_ref())?;
         let mut list: Vec<String> = Vec::new();
@@ -833,9 +907,15 @@ impl Api {
 
     // ------------------------------------------------------------ Öffnen / Starten
 
+    /// Nur im Programm: Ordner mit dashboard.json, Sicherungen und Protokoll öffnen.
+    pub(crate) fn open_data_dir(&self) -> ApiResult<Response> {
+        platform::open_folder(&self.cfg.data_dir.to_string_lossy())?;
+        Ok(Response::ok(json!({ "ok": true })))
+    }
+
     pub(crate) fn open(&self, req: &Request) -> ApiResult<Response> {
         let body = req.json_object(MAX_BODY_BYTES)?;
-        let model = self.read_model();
+        let model = self.read_model()?;
         let entry = self.resolve_project(&model, field(&body, "id"))?;
         let path = entry.path.clone();
         let target = ps_str(field(&body, "target")).to_lowercase();

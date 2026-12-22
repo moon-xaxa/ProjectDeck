@@ -544,6 +544,63 @@ pub fn is_start_candidate(name: &str, path: &Path) -> bool {
     }
 }
 
+/// Kennung eines Ordners, die beim Umbenennen und beim Verschieben auf demselben Laufwerk gleich bleibt:
+/// Nummer des Ordners im Dateisystem plus Erstelldatum (gegen wiederverwendete Nummern).
+/// None, wenn es keine verlässliche gibt (z. B. FAT/exFAT, Netzlaufwerk, Dateisystem ohne Erstelldatum).
+pub fn folder_id(path: &str) -> Option<String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Storage::FileSystem::{
+            GetFileInformationByHandle, GetVolumeInformationByHandleW, BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS,
+        };
+        // Zugriff 0: nur Angaben lesen, stört kein anderes Programm. BACKUP_SEMANTICS: nötig, um Ordner zu öffnen
+        let dir = std::fs::OpenOptions::new().access_mode(0).custom_flags(FILE_FLAG_BACKUP_SEMANTICS).open(path).ok()?;
+        let handle = dir.as_raw_handle();
+        let mut fs_name = [0u16; 32];
+        // SAFETY: gültiger Handle (dir lebt noch), Puffer mit passender Länge, übrige Zeiger dürfen null sein.
+        let ok = unsafe {
+            GetVolumeInformationByHandleW(
+                handle,
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                fs_name.as_mut_ptr(),
+                fs_name.len() as u32,
+            )
+        };
+        let len = fs_name.iter().position(|&c| c == 0).unwrap_or(fs_name.len());
+        if ok == 0 || String::from_utf16_lossy(&fs_name[..len]) != "NTFS" {
+            return None;
+        }
+        // SAFETY: reine Zahlenstruktur, lauter Nullen sind gültig.
+        let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+        // SAFETY: gültiger Handle und Zeiger auf eine Struktur der erwarteten Größe.
+        if unsafe { GetFileInformationByHandle(handle, &mut info) } == 0 {
+            return None;
+        }
+        Some(format!(
+            "ntfs:{:08x}:{:08x}{:08x}:{:08x}{:08x}",
+            info.dwVolumeSerialNumber,
+            info.nFileIndexHigh,
+            info.nFileIndexLow,
+            info.ftCreationTime.dwHighDateTime,
+            info.ftCreationTime.dwLowDateTime
+        ))
+    }
+    #[cfg(not(windows))]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let m = std::fs::metadata(path).ok()?;
+        let born = m.created().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+        // Ohne Gerätenummer: Sie kann sich bei jedem Neustart ändern
+        Some(format!("unix:{:x}:{:x}", m.ino(), born.as_nanos()))
+    }
+}
+
 /// Gesamtgröße eines Ordners in Bytes (Verknüpfungen werden nicht verfolgt).
 pub fn folder_size(path: &str) -> u64 {
     let mut total = 0u64;

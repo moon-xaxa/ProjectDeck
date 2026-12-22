@@ -163,6 +163,11 @@ pub fn local_stamp(millis: bool) -> String {
     }
 }
 
+/// Heutiger Tag (Ortszeit) für Dateinamen: 20261222
+pub fn local_day() -> String {
+    chrono::Local::now().format("%Y%m%d").to_string()
+}
+
 /// Prozent-Kodierung auflösen (UTF-8). Ungültige Folgen bleiben stehen; `plus` wandelt + in Leerzeichen.
 pub fn percent_decode(s: &str, plus: bool) -> String {
     let b = s.as_bytes();

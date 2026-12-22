@@ -7,7 +7,7 @@
 use projectdeck_core::{Api, Body, Config, Dialogs, Request};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -94,7 +94,9 @@ async fn update_install(app: AppHandle, pending: tauri::State<'_, PendingUpdate>
 
 /// Speichern beim Schließen: Die Oberfläche speichert Eingaben erst 0,6 s nach der letzten Änderung.
 /// Wird das Fenster vorher geschlossen, hält Rust es offen und schickt CLOSE_EVENT; die Oberfläche speichert
-/// und ruft dann `close_ready` auf. Antwortet sie nicht, schließt das Fenster spätestens nach CLOSE_TIMEOUT.
+/// und ruft dann `close_ready` auf. Sie bestätigt sofort mit `close_ack`: Ab dann entscheidet sie, wann das Fenster
+/// schließt (langsames Speichern, Rückfrage bei nicht gespeicherten Änderungen). Ohne Bestätigung (Oberfläche
+/// hängt) schließt es nach CLOSE_TIMEOUT.
 /// (`pagehide` reicht in der App nicht: Beim Schließen endet der Prozess, bevor die Anfrage ankommt.)
 const CLOSE_EVENT: &str = "projectdeck://close-requested";
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(3);
@@ -103,14 +105,23 @@ const CLOSE_TIMEOUT: Duration = Duration::from_secs(3);
 struct CloseGuard {
     /// Die Oberfläche hört auf CLOSE_EVENT (sonst sofort schließen, z. B. wenn die Seite nicht geladen hat)
     armed: AtomicBool,
-    /// Schließen läuft schon (z. B. zweiter Klick auf das X)
+    /// CLOSE_EVENT ist unterwegs und noch nicht bestätigt (z. B. zweiter Klick auf das X)
     closing: AtomicBool,
+    /// Zählt die Bestätigungen: Ein Zeitlimit gilt nur, solange seit seinem Start keine kam
+    acks: AtomicU64,
 }
 
 /// Die Oberfläche meldet: Sie hört auf CLOSE_EVENT und speichert vor dem Schließen.
 #[tauri::command]
 fn close_guard(guard: tauri::State<'_, CloseGuard>) {
     guard.armed.store(true, Ordering::SeqCst);
+}
+
+/// Die Oberfläche hat CLOSE_EVENT bekommen und kümmert sich: Zeitlimit aufheben.
+#[tauri::command]
+fn close_ack(guard: tauri::State<'_, CloseGuard>) {
+    guard.acks.fetch_add(1, Ordering::SeqCst);
+    guard.closing.store(false, Ordering::SeqCst);
 }
 
 /// Die Oberfläche hat alles gespeichert: Fenster jetzt schließen.
@@ -128,6 +139,7 @@ fn on_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) {
     if guard.closing.swap(true, Ordering::SeqCst) {
         return;
     }
+    let acks = guard.acks.load(Ordering::SeqCst);
     if window.emit(CLOSE_EVENT, ()).is_err() {
         let _ = window.destroy();
         return;
@@ -135,7 +147,9 @@ fn on_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) {
     let w = window.clone();
     std::thread::spawn(move || {
         std::thread::sleep(CLOSE_TIMEOUT);
-        let _ = w.destroy();
+        if w.state::<CloseGuard>().acks.load(Ordering::SeqCst) == acks {
+            let _ = w.destroy();
+        }
     });
 }
 
@@ -243,7 +257,7 @@ fn main() {
             app.manage(Backend(Arc::new(api)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![api, update_check, update_install, close_guard, close_ready])
+        .invoke_handler(tauri::generate_handler![api, update_check, update_install, close_guard, close_ack, close_ready])
         .run(tauri::generate_context!())
         .expect("ProjectDeck konnte nicht starten");
 }

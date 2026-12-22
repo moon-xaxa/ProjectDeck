@@ -267,6 +267,68 @@ pub fn is_system_path(full: &str) -> bool {
     forbidden_roots().iter().any(|f| inside(full, f))
 }
 
+/// Benutzerordner (`C:\Users\name`, `/Users/name`, `/home/name`), normalisiert.
+pub fn home_dir() -> Option<String> {
+    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    norm_or_none(&std::env::var(var).ok()?)
+}
+
+/// Ordner, die als Scan-Ordner oder Projekt zu weit gefasst sind: Ihre Unterordner sind ganze Benutzerordner,
+/// Laufwerke oder Programme. Gilt nur für den Ordner selbst, nicht für das, was darin liegt.
+pub fn is_too_wide(full: &str) -> bool {
+    let mut list: Vec<String> = Vec::new();
+    if cfg!(windows) {
+        let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+        list.push(format!("{drive}\\Users"));
+        list.extend(std::env::var("ProgramData").ok());
+    } else if cfg!(target_os = "macos") {
+        list.extend(["/Users", "/Volumes", "/Applications"].map(String::from));
+    } else {
+        list.extend(["/home", "/media"].map(String::from));
+    }
+    // Benutzerordner liegen manchmal woanders (z. B. auf einem zweiten Laufwerk)
+    if let Some(up) = home_dir().and_then(|h| parent(&h)) {
+        list.push(up);
+    }
+    list.iter().any(|w| same(full, w))
+}
+
+/// Ordner direkt im Benutzerordner, die nie über das Programm gelöscht werden (auch deutsche Namen unter Linux).
+const PERSONAL_DIRS: [&str; 28] = [
+    "Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos", "Movies", "AppData", "Library", "Applications",
+    "Public", "Favorites", "Contacts", "Links", "Saved Games", "Searches", "Templates", "Schreibtisch", "Dokumente",
+    "Bilder", "Musik", "Öffentlich", "Vorlagen", "snap", "Dropbox", "Nextcloud", "iCloudDrive", "Google Drive",
+];
+
+/// Löschschutz: Systemordner, zu weite Ordner, der Benutzerordner selbst (und alles darüber) sowie
+/// Dokumente, Desktop, AppData usw. darin, auch in einem OneDrive-Ordner.
+pub fn is_protected(full: &str) -> bool {
+    if is_system_path(full) || is_too_wide(full) {
+        return true;
+    }
+    let Some(home) = home_dir() else { return false };
+    if inside(&home, full) {
+        return true;
+    }
+    let is_onedrive = |p: &str| crate::util::starts_with_ic(&leaf(p), "OneDrive");
+    let Some(up) = parent(full) else { return true };
+    if same(&up, &home) && is_onedrive(full) {
+        return true;
+    }
+    let in_home = same(&up, &home) || (is_onedrive(&up) && parent(&up).is_some_and(|p| same(&p, &home)));
+    in_home && PERSONAL_DIRS.iter().any(|d| eq_ic(d, &leaf(full)))
+}
+
+/// Pfad in der Schreibweise eines anderen Systems (unter Windows `/…`, sonst `C:\…` oder `\\Server\…`)
+pub fn is_foreign(s: &str) -> bool {
+    if cfg!(windows) {
+        s.starts_with('/') && !s.starts_with("//")
+    } else {
+        let b = s.as_bytes();
+        s.starts_with("\\\\") || (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/'))
+    }
+}
+
 /// Test-NewFolderPath: neu eingegebenen Ordnerpfad prüfen und normalisiert zurückgeben.
 pub fn check_new_folder(raw: &str) -> ApiResult<String> {
     let s = raw.trim().trim_matches('"').trim();
@@ -293,6 +355,13 @@ pub fn check_new_folder(raw: &str) -> ApiResult<String> {
     }
     if is_system_path(&full) {
         return Err(ApiError::new(400, "path_system", "Systemordner (Windows, Programme) können nicht hinzugefügt werden."));
+    }
+    if is_too_wide(&full) {
+        return Err(ApiError::new(
+            400,
+            "path_too_wide",
+            "Dieser Ordner ist zu weit gefasst: Seine Unterordner sind ganze Benutzerordner, Laufwerke oder Programme. Bitte einen Ordner darin wählen.",
+        ));
     }
     if !dir_exists(&full) {
         return Err(ApiError::new(404, "folder_not_found", format!("Der Ordner »{full}« wurde nicht gefunden."))
@@ -338,6 +407,42 @@ pub fn folder_name_problem(name: &str) -> Option<(&'static str, &'static str)> {
         }
     }
     None
+}
+
+/// Löschschutz und zu weite Ordner (auf allen Systemen)
+#[cfg(test)]
+mod tests_protect {
+    use super::*;
+
+    #[test]
+    fn wide_and_protected_folders() {
+        let home = home_dir().expect("Benutzerordner");
+        let up = parent(&home).expect("Ordner der Benutzer");
+        if root_of(&up).as_deref() != Some(up.as_str()) {
+            assert_eq!(check_new_folder(&up).unwrap_err().code, "path_too_wide");
+        }
+        assert!(!is_too_wide(&home), "der eigene Benutzerordner bleibt erlaubt");
+        assert!(is_protected(&up) && is_protected(&home));
+        for name in ["Documents", "desktop", "Downloads"] {
+            let p = join(&home, name);
+            assert!(is_protected(&p) || !CASE_INSENSITIVE && name == "desktop", "{p}");
+        }
+        assert!(is_protected(&join(&join(&home, "OneDrive"), "Documents")));
+        assert!(is_protected(&join(&home, "OneDrive")));
+        for ok in ["Projekte", "MeinProjekt"] {
+            assert!(!is_protected(&join(&home, ok)));
+        }
+        // Nur direkt im Benutzerordner geschützt
+        assert!(!is_protected(&join(&join(&home, "Projekte"), "Documents")));
+    }
+
+    #[test]
+    fn foreign_paths() {
+        assert_eq!(is_foreign("/Users/x/Projekte"), cfg!(windows));
+        assert_eq!(is_foreign("D:\\Projekte\\X"), !cfg!(windows));
+        assert_eq!(is_foreign("\\\\server\\x\\y"), !cfg!(windows));
+        assert!(!is_foreign("kein Pfad"));
+    }
 }
 
 #[cfg(all(test, windows))]

@@ -9,12 +9,15 @@ use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 /// „Zuletzt geändert“: höchstens so viele Einträge pro Projekt …
 pub const SCAN_MAX_ENTRIES: usize = 20_000;
 /// … oder so viele Millisekunden
 pub const SCAN_MAX_MS: u128 = 1500;
+/// So viele Projekte gleichzeitig durchsuchen
+const SCAN_THREADS: usize = 4;
 /// Ergebnisse so lange merken
 pub const CACHE_TTL: Duration = Duration::from_secs(60);
 
@@ -263,6 +266,30 @@ impl Api {
             }
             None => cache.clear(),
         }
+    }
+
+    /// Ansichten aller Projekte. „Zuletzt geändert“ dauert je Projekt bis zu SCAN_MAX_MS, daher mehrere gleichzeitig.
+    pub(crate) fn project_views(&self, model: &Model, list: &[Entry], force: bool, cached_only: bool) -> Vec<Value> {
+        let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+        let workers = if cached_only { 1 } else { cpus.min(SCAN_THREADS).min(list.len()) };
+        if workers <= 1 {
+            return list.iter().map(|e| self.project_view(model, e, force, cached_only)).collect();
+        }
+        let next = AtomicUsize::new(0);
+        let work = || {
+            let mut done = Vec::new();
+            loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                let Some(e) = list.get(i) else { return done };
+                done.push((i, self.project_view(model, e, force, cached_only)));
+            }
+        };
+        let mut all: Vec<(usize, Value)> = std::thread::scope(|s| {
+            let threads: Vec<_> = (0..workers).map(|_| s.spawn(work)).collect();
+            threads.into_iter().flat_map(|t| t.join().expect("Projekt lesen")).collect()
+        });
+        all.sort_by_key(|(i, _)| *i);
+        all.into_iter().map(|(_, v)| v).collect()
     }
 
     /// Get-ProjectView. `cached_only`: „Zuletzt geändert“ nur aus dem Zwischenspeicher
