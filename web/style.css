@@ -867,6 +867,9 @@ textarea {
   animation: toast-in 200ms var(--ease);
 }
 .toast.info { background: var(--surface-3); border-color: var(--border-2); }
+.toast.has-action { display: flex; align-items: center; gap: 14px; max-width: min(560px, calc(100vw - 32px)); padding: 7px 8px 7px 16px; }
+.toast-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast .btn { flex: none; pointer-events: auto; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
 .banner {

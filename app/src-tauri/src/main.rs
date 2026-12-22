@@ -82,7 +82,8 @@ async fn update_check(app: AppHandle, pending: tauri::State<'_, PendingUpdate>) 
 /// Gefundenes Update herunterladen (Signatur wird geprüft), installieren und neu starten.
 #[tauri::command]
 async fn update_install(app: AppHandle, pending: tauri::State<'_, PendingUpdate>) -> Result<(), String> {
-    let update = pending.0.lock().unwrap_or_else(|p| p.into_inner()).take();
+    // Nur kopieren: Schlägt der Download fehl, kann die Oberfläche es noch einmal versuchen
+    let update = pending.0.lock().unwrap_or_else(|p| p.into_inner()).clone();
     let update = update.ok_or_else(|| "Kein Update gefunden".to_string())?;
     if let Some(api) = app.try_state::<Backend>() {
         api.0.log(&format!("Update auf {} wird installiert", update.version));

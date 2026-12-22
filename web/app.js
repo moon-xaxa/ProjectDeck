@@ -22,6 +22,7 @@
   const MAX_TODO_LEN = 300;
   const MAX_DESC = 200;
   const SAVE_DELAY = 600;
+  const UNDO_TIME = 8000;      // so lange lässt sich ein gelöschtes To-do oder ein Link zurückholen
   const DAY = 86400000;
 
   const ICONS = {
@@ -141,6 +142,7 @@
     todoDoneOpen: new Set(),   // Projekte mit aufgeklapptem Bereich „Erledigt“
     todoInput: {},             // angefangene Eingaben im Feld „Neue Aufgabe“ (überstehen das Neuzeichnen)
     linkInput: {},             // angefangene Links je Projekt (überstehen das Schließen des Panels)
+    undo: [],                  // rückgängig machbare Löschungen, neueste zuletzt
     lastInput: 0,              // Zeitpunkt des letzten Tastendrucks (Update-Frage wartet, solange getippt wird)
   };
 
@@ -378,6 +380,40 @@
       box.remove();
       if (!wrap.children.length && wrap.hidePopover && wrap.matches(':popover-open')) wrap.hidePopover();
     }, ms);
+    return box;
+  }
+
+  // Meldung mit Knopf „Rückgängig“ (auch Strg+Z, siehe bind). restore macht die Löschung im Projekt id rückgängig.
+  function undoToast(id, message, restore) {
+    const box = toast('', 'info', UNDO_TIME);
+    const btn = el('button', 'btn btn-small', t('common.undo'));
+    btn.type = 'button';
+    btn.title = t('common.undoTitle');
+    const entry = {
+      run() {
+        const hadFocus = document.activeElement === btn;
+        drop();
+        box.remove();
+        if (findProject(id)) restore();
+        // Der Knopf ist weg: Fokus zurück zur Karte
+        const title = hadFocus && document.querySelector(`#grid [data-id="${CSS.escape(id)}"][data-act="open"]`);
+        if (title) title.focus({ preventScroll: true });
+      },
+    };
+    const drop = () => { state.undo = state.undo.filter((x) => x !== entry); };
+    btn.addEventListener('mousedown', (e) => e.preventDefault());   // Fokus bleibt, wo er war
+    btn.addEventListener('click', () => entry.run());
+    box.classList.add('has-action');
+    box.append(el('span', 'toast-text', message), btn);
+    state.undo.push(entry);
+    setTimeout(drop, UNDO_TIME);
+  }
+
+  // Gelöschte Einträge ([Eintrag, frühere Stelle], aufsteigend) wieder einsortieren
+  function reinsert(list, removed) {
+    const out = [...list];
+    for (const [item, i] of removed) out.splice(Math.min(i, out.length), 0, item);
+    return out;
   }
 
   // Offene Dialoge liegen in der obersten Ebene des Browsers und würden Meldungen verdecken (z-index hilft nicht).
@@ -984,7 +1020,7 @@
         clear.dataset.act = 'todo-clear';
         clear.addEventListener('click', () => {
           const cur = findProject(id);
-          if (cur) setTodos(id, (cur.todos || []).filter((x) => !x.done));
+          if (cur) removeTodos(id, (cur.todos || []).flatMap((x, k) => (x.done ? [k] : [])));
         });
         box.append(ul, clear);
       }
@@ -1017,7 +1053,7 @@
       text.addEventListener('change', () => {
         const v = text.value.replace(/[\r\n\t]+/g, ' ').trim();
         if (v) updateTodo(id, i, { text: v.slice(0, MAX_TODO_LEN) });
-        else removeTodo(id, i);
+        else removeTodos(id, [i]);
       });
     } else {
       text = el('label', 'todo-text');
@@ -1032,7 +1068,7 @@
     del.dataset.id = id;
     del.dataset.act = `todo-del-${i}`;
     del.appendChild(icon('close'));
-    del.addEventListener('click', () => removeTodo(id, i));
+    del.addEventListener('click', () => removeTodos(id, [i]));
     li.append(cb, text, del);
     return li;
   }
@@ -1051,10 +1087,17 @@
     setTodos(id, p.todos.map((x, k) => (k === i ? { ...x, ...change } : x)));
   }
 
-  function removeTodo(id, i) {
+  function removeTodos(id, indexes) {
     const p = findProject(id);
     if (!p || !p.todos) return;
-    setTodos(id, p.todos.filter((x, k) => k !== i));
+    const removed = indexes.filter((i) => p.todos[i]).map((i) => [p.todos[i], i]);
+    if (!removed.length) return;
+    setTodos(id, p.todos.filter((x, k) => !indexes.includes(k)));
+    undoToast(id, removed.length === 1 ? t('todo.deleted', { t: removed[0][0].text }) : t('todo.deletedMany', { n: removed.length }), () => {
+      const list = reinsert(findProject(id).todos || [], removed);
+      if (list.length > MAX_TODOS) toast(t('todo.max', { n: MAX_TODOS }));
+      else setTodos(id, list);
+    });
   }
 
   // Einzige Stelle, die To-dos ändert (Karte und Panel): sofort anzeigen und speichern
@@ -1326,15 +1369,35 @@
       del.title = t('common.delete');
       del.appendChild(icon('close'));
       del.addEventListener('click', () => {
+        const id = state.current;
         state.draft.links.splice(i, 1);
         renderLinks();
         changed();
+        undoToast(id, t('link.deleted', { t: l.title || l.url }), () => restoreLink(id, l, i));
         const items = ul.querySelectorAll('.icon-btn');
         (items[Math.min(i, items.length - 1)] || $('linkTitle')).focus();
       });
       li.append(a, del);
       return li;
     }));
+  }
+
+  function restoreLink(id, link, i) {
+    const open = state.current === id && state.draft;
+    const p = findProject(id);
+    const links = reinsert(open ? state.draft.links : p.links || [], [[link, i]]);
+    if (links.length > MAX_LINKS) { toast(t('link.max', { n: MAX_LINKS })); return; }
+    if (open) {
+      state.draft.links = links;
+      renderLinks();
+      changed();
+      return;
+    }
+    // Panel inzwischen zu: direkt speichern
+    p.links = links;
+    render();
+    state.saveChain = state.saveChain.then(() => api('PUT', '/api/project', { id, links }))
+      .then(() => {}, (e) => toast(t('save.failedToast', { e: e.message })));
   }
 
   async function openLink(url) {
@@ -2344,6 +2407,17 @@
     document.addEventListener('keydown', (e) => {
       // Offene Dialoge regeln Esc und Tab selbst
       if (document.querySelector('dialog[open]')) return;
+      // Strg+Z holt zuletzt Gelöschtes zurück; in Textfeldern bleibt es beim normalen Rückgängig. Ausnahme: leere
+      // Felder, in die der Fokus nach dem Löschen von selbst springt.
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && state.undo.length) {
+        const a = document.activeElement;
+        const isText = a.matches('textarea, select, input:not([type="checkbox"])');
+        if (!isText || (!a.value && a.matches('[data-act="todo-new"], #linkTitle'))) {
+          e.preventDefault();
+          state.undo[state.undo.length - 1].run();
+          return;
+        }
+      }
       if (e.key === 'Escape' && state.current) {
         e.preventDefault();
         closePanel();
