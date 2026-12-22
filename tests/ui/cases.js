@@ -175,11 +175,13 @@ test('umbenannter Ordner: offenes Panel arbeitet mit dem neuen Pfad weiter', asy
     moved: [{ from, to }],
   });
   backend.fail = (key, body) => (key === SAVE && body.id === from ? fault('project_not_found') : null);
+  backend.send = (key, body) => (key === SAVE ? { ...body, id: from } : body);
   page.type('#notes', 'nach dem Umbenennen');
   await page.until(() => page.$('#panelTitle').textContent === 'Kassenbuch', 'neuer Name im Panel');
   same(page.$('#notes').value, 'nach dem Umbenennen', 'Text bleibt');
   check(page.toasts().some((x) => x.includes('heißt jetzt „Kassenbuch“')), 'Hinweis auf die Umbenennung');
-  await page.until(() => backend.calls.filter((c) => c === SAVE).length >= 2, 'unter dem neuen Pfad gespeichert', 8000);
+  await page.until(() => backend.saved.length, 'unter dem neuen Pfad gespeichert', 8000);
+  same([backend.saved[0].id, backend.saved[0].notes], [to, 'nach dem Umbenennen'], 'gespeichert');
 });
 
 // ------------------------------------------------------------ Verlorene Klicks

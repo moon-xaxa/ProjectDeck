@@ -31,6 +31,7 @@ function createBackend(options) {
     delay: () => 0,        // (Aufruf, Inhalt) -> Millisekunden
     fail: () => null,      // (Aufruf, Inhalt) -> Fehler oder null
     change: (key, data) => data,
+    send: (key, body) => body,      // Inhalt, den der Schein-Server bekommt
     update: null,
     listeners: {},
     ...options,
@@ -49,7 +50,7 @@ function createBackend(options) {
       if (!error && command === 'api') {
         try {
           if (key === 'POST /api/open-data') result = { ok: true };
-          else result = b.change(key, await demo.handle(args.method, args.path, args.body));
+          else result = b.change(key, await demo.handle(args.method, args.path, b.send(key, args.body)));
         } catch (e) {
           if (!e.code) throw e;
           throw fault(e.code, e.params);
