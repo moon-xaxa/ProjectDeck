@@ -1,6 +1,11 @@
 ﻿# Drückt Strg+Alt+P wie auf der Tastatur (Windows). Für tests/e2e/e2e.mjs.
 # Prüft vorher und meldet: Hat die App das Kürzel angemeldet? Kommen erzeugte Tastendrücke überhaupt an (Gegenprobe
 # mit einem eigenen Kürzel)? So ist ein Fehler der App von einem Problem des Testrechners zu unterscheiden.
+#
+# -Watch <Ordner>: im Hintergrund auf die Datei „press“ warten, dann drücken und das Ergebnis nach „pressed“ schreiben.
+# In der CI nötig: Der Test läuft dort ohne Administratorrechte, im Vordergrund ist aber ein Fenster mit solchen, und
+# Windows verwirft dann Eingaben von Programmen mit weniger Rechten.
+param([string]$Watch)
 $ErrorActionPreference = 'Stop'
 Add-Type @'
 using System;
@@ -36,8 +41,22 @@ public static class PdKeys {
   public static uint ForegroundPid() { uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); return pid; }
 }
 '@
-$fg = Get-Process -Id ([PdKeys]::ForegroundPid()) -ErrorAction SilentlyContinue
-"Vordergrund: $($fg.ProcessName)"
-"Kürzel angemeldet: $([PdKeys]::Taken(0x50))"
-"Gegenprobe (Strg+Alt+F9): $([PdKeys]::OwnWorks(0x78))"
-[PdKeys]::Press(0x50)
+function Send-Hotkey {
+  $fg = Get-Process -Id ([PdKeys]::ForegroundPid()) -ErrorAction SilentlyContinue
+  "Vordergrund: $($fg.ProcessName)"
+  "Kürzel angemeldet: $([PdKeys]::Taken(0x50))"
+  "Gegenprobe (Strg+Alt+F9): $([PdKeys]::OwnWorks(0x78))"
+  [PdKeys]::Press(0x50)
+}
+if (-not $Watch) { Send-Hotkey; exit 0 }
+$request = Join-Path $Watch 'press'
+$end = (Get-Date).AddMinutes(20)
+while ((Get-Date) -lt $end) {
+  if (Test-Path -LiteralPath $request) {
+    Remove-Item -LiteralPath $request
+    $text = try { (Send-Hotkey) -join "`n" } catch { "Fehler: $_" }
+    [IO.File]::WriteAllText((Join-Path $Watch 'pressed.tmp'), $text)
+    Move-Item -LiteralPath (Join-Path $Watch 'pressed.tmp') -Destination (Join-Path $Watch 'pressed') -Force
+  }
+  Start-Sleep -Milliseconds 100
+}

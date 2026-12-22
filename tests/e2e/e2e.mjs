@@ -329,7 +329,21 @@ function startCloser() {
 }
 
 /** Drückt Strg+Alt+P auf Systemebene (nicht über WebDriver, das ginge nur im Fenster). */
-function pressHotkey() {
+async function pressHotkey() {
+  // Windows-CI: Ein Helfer mit Administratorrechten drückt (siehe press-hotkey.ps1)
+  const watch = ARG('hotkey-watch');
+  if (watch) {
+    const answer = path.join(watch, 'pressed');
+    fs.rmSync(answer, { force: true });
+    fs.writeFileSync(path.join(watch, 'press'), '');
+    const end = Date.now() + 15000;
+    while (!fs.existsSync(answer)) {
+      assert.ok(Date.now() < end, 'Tastendruck-Helfer antwortet nicht');
+      await sleep(100);
+    }
+    log(fs.readFileSync(answer, 'utf8').replace(/^/gm, '    '));
+    return;
+  }
   const r = WIN
     ? spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(HERE, 'press-hotkey.ps1')], { encoding: 'utf8' })
     : spawnSync('python3', [path.join(HERE, 'press-hotkey.py')], { encoding: 'utf8' });
@@ -517,7 +531,7 @@ async function main() {
       assert.equal(await waitAppGone(4000), false, 'App hat sich beendet');
     });
     await step('Strg+Alt+P holt das Fenster mit dem Schnellöffner zurück', async () => {
-      pressHotkey();
+      await pressHotkey();
       await waitDialog(driver, 'quickDialog', true, 10000);
       const names = await driver.executeScript('return [...document.querySelectorAll(".quick-name")].map((x) => x.textContent)');
       assert.deepEqual([...names].sort(), [...PROJECTS, NEW_NAME].sort());

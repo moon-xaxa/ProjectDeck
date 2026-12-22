@@ -96,8 +96,15 @@ jobs:
           }
           if (-not $gsudo) { throw 'gsudo nicht gefunden' }
           icacls "$env:GITHUB_WORKSPACE\tests\e2e" /grant "Everyone:(OI)(CI)F" /T /Q | Out-Null
-          & $gsudo --integrity Medium node tests/e2e/e2e.mjs --allow-data-reset "--native-driver=$env:NATIVE_DRIVER"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Helfer mit Administratorrechten für den Tastendruck auf Systemebene (siehe press-hotkey.ps1)
+          $keys = Join-Path "$env:GITHUB_WORKSPACE" 'tests\e2e\keys'
+          New-Item -ItemType Directory -Force $keys | Out-Null
+          icacls $keys /grant "Everyone:(OI)(CI)F" /Q | Out-Null
+          $helper = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tests\e2e\press-hotkey.ps1', '-Watch', $keys
+          & $gsudo --integrity Medium node tests/e2e/e2e.mjs --allow-data-reset "--native-driver=$env:NATIVE_DRIVER" "--hotkey-watch=$keys"
+          $code = $LASTEXITCODE
+          Stop-Process -Id $helper.Id -Force -ErrorAction SilentlyContinue
+          if ($code -ne 0) { exit $code }
 
       - name: Bildschirmfotos und Protokolle
         if: always()
