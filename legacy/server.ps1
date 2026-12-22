@@ -30,6 +30,9 @@ $CacheTtlSec         = 60       # Ergebnisse von "Zuletzt geändert" so lange me
 $MaxCategories       = 50
 $MaxScanRoots        = 30
 $MaxManualPaths      = 500
+$AutoBackupsKept     = 7        # tägliche Sicherungen dashboard.auto-<Tag>.json
+# Heißen in der Seitenleiste schon so (Deutsch und Englisch)
+$ReservedCategories  = @('Alle', 'Ohne Kategorie', 'All', 'No category')
 
 # Projektordner: dieses Skript liegt in legacy\, web\, data\ und assets\ liegen eine Ebene höher
 $DashDir         = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd('\')
@@ -67,6 +70,12 @@ $ForbiddenRoots = New-Object System.Collections.Generic.List[string]
 foreach ($f in @($env:SystemRoot, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramW6432)) {
     if ($f) { $ForbiddenRoots.Add($f.TrimEnd('\')) }
 }
+# Zu weit gefasst als Projekt oder Scan-Ordner (nur der Ordner selbst): Unterordner sind ganze Benutzerordner usw.
+$TooWideRoots = @("$env:SystemDrive\Users", $env:ProgramData, (Split-Path -Parent $env:USERPROFILE)) | Where-Object { $_ }
+# Ordner direkt im Benutzerordner, die nie über das Dashboard gelöscht werden (wie in app/core/src/paths.rs)
+$PersonalDirs = @('Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos', 'Movies', 'AppData', 'Library', 'Applications',
+                  'Public', 'Favorites', 'Contacts', 'Links', 'Saved Games', 'Searches', 'Templates', 'Schreibtisch', 'Dokumente',
+                  'Bilder', 'Musik', 'Öffentlich', 'Vorlagen', 'snap', 'Dropbox', 'Nextcloud', 'iCloudDrive', 'Google Drive')
 
 $ContentTypes = @{
     '.html' = 'text/html; charset=utf-8'
@@ -251,8 +260,25 @@ function Test-NewFolderPath([string]$Raw) {
     foreach ($f in $ForbiddenRoots) {
         if (Test-PathInside $full $f) { throw [ApiError]::new(400, 'path_system', 'Systemordner (Windows, Programme) können nicht hinzugefügt werden.', @{}) }
     }
+    foreach ($w in $TooWideRoots) {
+        if (Test-SamePath $full $w) { throw [ApiError]::new(400, 'path_too_wide', 'Dieser Ordner ist zu weit gefasst: Seine Unterordner sind ganze Benutzerordner, Laufwerke oder Programme. Bitte einen Ordner darin wählen.', @{}) }
+    }
     if (-not [IO.Directory]::Exists($full)) { throw [ApiError]::new(404, 'folder_not_found', "Der Ordner »$full« wurde nicht gefunden.", @{ path = $full }) }
     return (Get-RealCasePath $full)
+}
+
+# Löschschutz: Systemordner, Benutzerordner (und alles darüber) sowie Dokumente, Desktop, AppData usw. darin
+function Test-ProtectedPath([string]$Full) {
+    foreach ($f in $ForbiddenRoots) { if (Test-PathInside $Full $f) { return $true } }
+    foreach ($w in $TooWideRoots) { if (Test-SamePath $Full $w) { return $true } }
+    $userDir = $env:USERPROFILE
+    if (Test-PathInside $userDir $Full) { return $true }
+    $parent = Split-Path -Parent $Full
+    $leaf = Split-Path -Leaf $Full
+    if ((Test-SamePath $parent $userDir) -and $leaf -like 'OneDrive*') { return $true }
+    $inHome = (Test-SamePath $parent $userDir) -or
+        ((Split-Path -Leaf $parent) -like 'OneDrive*' -and (Test-SamePath (Split-Path -Parent $parent) $userDir))
+    return $inHome -and ($PersonalDirs -contains $leaf)
 }
 
 # ---------------------------------------------------------------- Datenmodell
@@ -325,10 +351,26 @@ function ConvertTo-Model($obj) {
     return $model
 }
 
+function New-UnreadableError([string]$Detail) {
+    Write-Log "dashboard.json ist nicht lesbar: $Detail"
+    return [ApiError]::new(500, 'data_unreadable', "Die Datendatei lässt sich gerade nicht lesen ($Detail). Es wurde nichts geändert.", @{ detail = $Detail })
+}
+
+# Fehlt die Datei, geht es mit leeren Daten los. Lässt sie sich gerade nicht lesen (z. B. von einem Virenscanner
+# gesperrt), ist das ein Fehler: Mit leeren Daten weiterzumachen würde sie beim nächsten Speichern überschreiben.
 function Read-Model {
-    if (-not (Test-Path -LiteralPath $DataFile)) { return (New-EmptyModel) }
+    $text = $null
+    for ($i = 0; $null -eq $text; $i++) {
+        try {
+            $text = [IO.File]::ReadAllText($DataFile, $Utf8)
+        } catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {
+            return (New-EmptyModel)
+        } catch {
+            if ($i -ge 5) { throw (New-UnreadableError $_.Exception.GetBaseException().Message) }
+            Start-Sleep -Milliseconds 100
+        }
+    }
     try {
-        $text = [IO.File]::ReadAllText($DataFile, $Utf8)
         return (ConvertTo-Model ($JsonParser.DeserializeObject($text)))
     } catch {
         $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -337,7 +379,7 @@ function Read-Model {
             Move-Item -LiteralPath $DataFile -Destination $backup -Force
             Write-Log "dashboard.json war fehlerhaft ($($_.Exception.Message)), gesichert als $backup"
         } catch {
-            Write-Log "dashboard.json fehlerhaft und konnte nicht gesichert werden: $($_.Exception.Message)"
+            throw (New-UnreadableError $_.Exception.GetBaseException().Message)
         }
         return (New-EmptyModel)
     }
@@ -361,8 +403,22 @@ function Get-ModelDoc($Model) {
     }
 }
 
+# Vor dem ersten Speichern des Tages den bisherigen Stand aufheben
+function Save-DailyBackup {
+    $target = Join-Path $DataDir "dashboard.auto-$(Get-Date -Format 'yyyyMMdd').json"
+    if ([IO.File]::Exists($target) -or -not [IO.File]::Exists($DataFile)) { return }
+    try {
+        [IO.File]::Copy($DataFile, $target)
+        $old = @([IO.Directory]::GetFiles($DataDir, 'dashboard.auto-*') | Sort-Object -Descending | Select-Object -Skip $AutoBackupsKept)
+        foreach ($f in $old) { try { [IO.File]::Delete($f) } catch { } }
+    } catch {
+        Write-Log "Tägliche Sicherung nicht möglich: $($_.Exception.Message)"
+    }
+}
+
 function Save-Model($Model) {
     $json = ConvertTo-Json -InputObject (Get-ModelDoc $Model) -Depth 10
+    Save-DailyBackup
     $tmp = "$DataFile.tmp"
     [IO.File]::WriteAllText($tmp, $json, $Utf8)
     if (Test-Path -LiteralPath $DataFile) {
@@ -706,14 +762,20 @@ function Invoke-GetProjects($Request, $Response) {
     } else {
         foreach ($e in $res.entries) { if ($e.hidden) { $hiddenCount++ } }
     }
-    Send-Json $Response 200 ([ordered]@{
+    $out = [ordered]@{
         projects    = $list.ToArray()
         warnings    = [string[]]$res.warnings.ToArray()
         warningItems = [object[]]$res.warnItems.ToArray()
         hiddenCount = $hiddenCount
         firstRun    = $firstRun
         settings    = (Get-SettingsView $model)
-    })
+    }
+    # Die Datei war kaputt und liegt jetzt als Sicherung daneben
+    if ($firstRun) {
+        $broken = @([IO.Directory]::GetFiles($DataDir, 'dashboard.json.bak-*') | Sort-Object -Descending)
+        if ($broken.Count) { $out['brokenFile'] = Split-Path -Leaf $broken[0] }
+    }
+    Send-Json $Response 200 $out
 }
 
 # ---------------------------------------------------------------- API: Projekt anlegen
@@ -758,6 +820,20 @@ function Invoke-CreateProject($Request, $Response) {
     }
     if (Test-Path -LiteralPath $full) {
         throw [ApiError]::new(409, 'folder_exists', "Ein Ordner »$name« existiert bereits in »$root«.", @{ name = $name; root = $root })
+    }
+    # Von einem früheren Ordner gleichen Namens können noch Angaben da sein: nicht still übernehmen
+    if ($model.projects.ContainsKey($full)) {
+        $m = Get-StoredMeta $model $full
+        $blank = -not ($m.category -or $m.description.Trim() -or $m.notes.Trim() -or $m.deadline -or $m.start -or @($m.links).Count -or @($m.todos).Count) -and
+            $m.status -eq 'idee' -and $m.priority -eq 'mittel'
+        $choice = [string](Get-Field $body 'oldData')
+        if (-not $blank -and @('keep', 'discard') -cnotcontains $choice) {
+            throw [ApiError]::new(409, 'old_data', "Zu »$name« gibt es noch Angaben von einem früheren Ordner.", @{ name = $name })
+        }
+        if (-not $blank -and $choice -ceq 'discard') {
+            [void]$model.projects.Remove($full)
+            Save-Model $model
+        }
     }
     try {
         [void][IO.Directory]::CreateDirectory($full)
@@ -975,6 +1051,12 @@ function Invoke-DeleteProject($Request, $Response) {
     $parent = [IO.Path]::GetDirectoryName($full)
     if ((Find-InList $model.settings.scanRoots $parent) -lt 0) { throw [ApiError]::new(400, 'project_invalid', 'Ungültiges Projekt.', @{}) }
     if (-not [IO.Directory]::Exists($full)) { throw [ApiError]::new(404, 'folder_gone', 'Der Ordner existiert nicht mehr.', @{}) }
+    # Löschschutz: persönliche Ordner und Ordner, in denen ein Scan-Ordner oder die eigenen Daten liegen
+    $protected = (Test-ProtectedPath $full) -or (Test-PathInside $DataDir $full)
+    foreach ($r in $model.settings.scanRoots) { if (Test-PathInside $r $full) { $protected = $true } }
+    if ($protected) {
+        throw [ApiError]::new(403, 'delete_protected', 'Dieser Ordner ist geschützt: Er enthält persönliche Dateien, Systemdateien oder einen anderen Scan-Ordner. Bei Bedarf bitte selbst im Explorer löschen.', @{})
+    }
     $name = Split-Path -Leaf $full
 
     # 1. Passt der Ordner in den Papierkorb? Sonst würde Windows ihn ohne Rückfrage endgültig löschen.
@@ -1183,7 +1265,7 @@ function Invoke-PutCategories($Request, $Response) {
         if (-not ($name -is [string])) { throw [ApiError]::new(400, 'category_name_not_text', 'Der Kategoriename muss Text sein.', @{}) }
         $name = ($name -replace '[\r\n\t]+', ' ').Trim()
         if ($name.Length -lt 1 -or $name.Length -gt 40) { throw [ApiError]::new(400, 'category_name_length', 'Kategorienamen müssen 1 bis 40 Zeichen lang sein.', @{ max = 40 }) }
-        if ($name -ieq 'Ohne Kategorie' -or $name -ieq 'Alle') { throw [ApiError]::new(400, 'category_reserved', "Der Name »$name« ist reserviert.", @{ name = $name }) }
+        if ($ReservedCategories -contains $name) { throw [ApiError]::new(400, 'category_reserved', "Der Name »$name« ist reserviert.", @{ name = $name }) }
         if (-not $names.Add($name)) { throw [ApiError]::new(409, 'category_exists', "Die Kategorie »$name« gibt es schon.", @{ name = $name }) }
         if (-not ($color -is [string]) -or ($Palette -notcontains $color.ToLowerInvariant())) {
             throw [ApiError]::new(400, 'category_color_invalid', 'Bitte eine Farbe aus der Palette wählen.', @{})
@@ -1330,8 +1412,28 @@ function Invoke-Import($Request, $Response) {
     if ($null -ne $ver -and [double]$ver -gt $DataVersion) {
         throw [ApiError]::new(400, 'import_too_new', 'Die Datei stammt aus einer neueren Version des Dashboards.', @{ version = [int]$ver })
     }
+    # Sicherung von macOS/Linux: Alle Pfade fielen beim Einlesen weg, die eigenen Daten wären ersetzt
+    $paths = New-Object System.Collections.Generic.List[string]
+    $dp = Get-Field $data 'projects'
+    if ($dp -is [System.Collections.IDictionary]) { foreach ($k in $dp.Keys) { $paths.Add([string]$k) } }
+    foreach ($key in @('scanRoots', 'manualPaths', 'hiddenPaths')) {
+        $l = Get-Field (Get-Field $data 'settings') $key
+        if (Test-IsList $l) { foreach ($x in $l) { if ($x -is [string]) { $paths.Add($x) } } }
+    }
+    if (@($paths | Where-Object { $_ -match '^/(?!/)' }).Count -and -not @($paths | Where-Object { Get-NormPathOrNull $_ }).Count) {
+        throw [ApiError]::new(400, 'import_other_system', 'Die Sicherung stammt von einem anderen Betriebssystem. Ihre Ordnerpfade gibt es hier nicht, deshalb wurde nichts geändert.', @{})
+    }
     try { $model = ConvertTo-Model $data }
     catch { throw [ApiError]::new(400, 'import_invalid', 'Die Datei enthält keine Dashboard-Daten.', @{}) }
+    # Über den Grenzen von PUT /api/project ließe sich das Projekt danach nicht mehr speichern
+    foreach ($id in @($model.projects.Keys)) {
+        $m = Get-StoredMeta $model $id
+        if ($m.notes.Length -gt 20000 -or $m.description.Length -gt 200 -or
+            @($m.links).Count -gt 30 -or @($m.links | Where-Object { ([string]$_.title).Length -gt 200 }).Count -or
+            @($m.todos).Count -gt 200 -or @($m.todos | Where-Object { ([string]$_.text).Length -gt 300 }).Count) {
+            throw [ApiError]::new(400, 'import_limits', "Die Angaben zu »$id« sind zu umfangreich. Es wurde nichts geändert.", @{ path = $id })
+        }
+    }
     # Nur bekannte Felder übernehmen; ungültige Werte ersetzt das Lesen später durch Standardwerte
     $known = @('category', 'description', 'status', 'priority', 'deadline', 'notes', 'links', 'todos', 'start', 'updatedAt')
     foreach ($id in @($model.projects.Keys)) {

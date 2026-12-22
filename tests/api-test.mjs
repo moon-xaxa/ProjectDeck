@@ -159,6 +159,7 @@ const CASES = [
   ['fehler manuell: leer', 'POST', '/api/manual', { path: '' }],
   ['fehler manuell: Laufwerk', 'POST', '/api/manual', { path: 'C:\\' }],
   ['fehler manuell: Systemordner', 'POST', '/api/manual', { path: 'C:\\Windows\\System32' }],
+  ['fehler manuell: Ordner der Benutzer', 'POST', '/api/manual', { path: 'C:\\Users' }],
   ['fehler manuell: fehlt', 'POST', '/api/manual', { path: '<TMP>\\extern\\Gibtsnicht' }],
   ['fehler manuell: Kategorie unbekannt', 'POST', '/api/manual', { path: '<TMP>\\extern\\Extern3', category: 'Nix' }],
   ['pfad ändern', 'POST', '/api/manual/relocate', { id: EXT, path: '<TMP>\\extern\\Extern2' }],
@@ -178,6 +179,9 @@ const CASES = [
   ['fehler scan-ordner: keine Liste', 'PUT', '/api/settings/scanroots', { scanRoots: '<TMP>\\scan' }],
   ['fehler scan-ordner: kein Pfad', 'PUT', '/api/settings/scanroots', { scanRoots: [5] }],
   ['fehler scan-ordner: fehlt', 'PUT', '/api/settings/scanroots', { scanRoots: ['<TMP>\\gibtsnicht'] }],
+  ['fehler scan-ordner: Ordner der Benutzer', 'PUT', '/api/settings/scanroots', { scanRoots: ['<TMP>\\scan', 'c:\\users\\'] }],
+  ['scan-ordner: einer im anderen', 'PUT', '/api/settings/scanroots', { scanRoots: ['<TMP>\\scan', ALPHA] }],
+  ['fehler löschen: enthält einen Scan-Ordner', 'POST', '/api/project/delete', { id: ALPHA }],
   ['scan-ordner: keiner', 'PUT', '/api/settings/scanroots', { scanRoots: [] }],
   ['fehler anlegen: kein Scan-Ordner', 'POST', '/api/projects', { name: 'Neu 3' }],
   ['projekte ohne Scan-Ordner', 'GET', '/api/projects?hidden=1'],
@@ -187,6 +191,7 @@ const CASES = [
   ['kategorie umbenennen', 'PUT', '/api/settings/categories', { categories: [{ name: 'Job', color: '#e0a84f', from: 'Arbeit' }, { name: 'Privat', color: '#e07b5a' }] }],
   ['kategorie löschen', 'PUT', '/api/settings/categories', { categories: [{ name: 'Job', color: '#e0a84f' }] }],
   ['fehler kategorie: reserviert', 'PUT', '/api/settings/categories', { categories: [{ name: 'alle', color: '#e0a84f' }] }],
+  ['fehler kategorie: reserviert (englisch)', 'PUT', '/api/settings/categories', { categories: [{ name: 'No Category', color: '#e0a84f' }] }],
   ['fehler kategorie: doppelt', 'PUT', '/api/settings/categories', { categories: [{ name: 'A', color: '#e0a84f' }, { name: 'a', color: '#e07b5a' }] }],
   ['fehler kategorie: Farbe', 'PUT', '/api/settings/categories', { categories: [{ name: 'A', color: '#000000' }] }],
   ['fehler kategorie: Name zu lang', 'PUT', '/api/settings/categories', { categories: [{ name: longText(41), color: '#e0a84f' }] }],
@@ -219,6 +224,9 @@ const CASES = [
   ['fehler import: projects keine Zuordnung', 'POST', '/api/import', { version: 2, projects: [] }],
   ['fehler import: Version Text', 'POST', '/api/import', { version: 'zwei', settings: {} }],
   ['fehler import: zu neu', 'POST', '/api/import', { version: 99, settings: {} }],
+  ['fehler import: anderes Betriebssystem', 'POST', '/api/import', { app: 'projectdeck', data: { version: 2, settings: { scanRoots: ['/Users/name/Projekte'] }, projects: { '/Users/name/Projekte/A': { status: 'aktiv' } } } }],
+  ['fehler import: zu umfangreich', 'POST', '/api/import', { projects: { [ALPHA]: { links: Array.from({ length: 31 }, (_, i) => ({ title: `L${i}`, url: `https://a.b/${i}` })) } } }],
+  ['export: unverändert nach abgelehntem Import', 'GET', '/api/export'],
   ['import: Export-Datei', 'POST', '/api/import', { app: 'projectdeck', exportedAt: '2026-01-01T00:00:00Z', data: {
     version: 2,
     settings: { scanRoots: ['<TMP>\\scan2'], hiddenPaths: [], categories: [{ name: 'Import', color: '#7fb3a3' }, { name: 'import', color: '#e0a84f' }, { name: 'Falsche Farbe', color: 'rot' }] },
@@ -226,10 +234,21 @@ const CASES = [
   } }],
   ['projekte nach Import', 'GET', '/api/projects'],
   ['export nach Import', 'GET', '/api/export'],
+  ['import: Angaben ohne Ordner', 'POST', '/api/import', { settings: { scanRoots: ['<TMP>\\scan2'] }, projects: { '<TMP>\\scan2\\Alt': { notes: 'von früher' } } }],
+  ['fehler anlegen: alte Angaben', 'POST', '/api/projects', { name: 'Alt' }],
+  ['anlegen: alte Angaben übernehmen', 'POST', '/api/projects', { name: 'Alt', oldData: 'keep' }],
   ['import: alte Export-Datei (Name vor der Umbenennung)', 'POST', '/api/import', { app: 'projekt-dashboard', data: { settings: { scanRoots: ['<TMP>\\scan'] } } }],
   ['import: reine dashboard.json', 'POST', '/api/import', { settings: { scanRoots: ['<TMP>\\scan'] } }],
 
   // Zum Schluss: kaputte Datendatei wird gesichert, es geht leer weiter
+  ['gesperrte Datendatei: Fehler statt leerer Daten', 'PUT', '/api/settings/scanroots', { scanRoots: [] }, undefined, undefined, () => {
+    fs.renameSync(P('data/dashboard.json'), P('data/beiseite.json'));
+    fs.mkdirSync(P('data/dashboard.json'));                            // ein Ordner lässt sich nicht als Datei lesen
+  }],
+  ['wieder lesbar: nichts verloren', 'GET', '/api/export', undefined, undefined, undefined, () => {
+    fs.rmdirSync(P('data/dashboard.json'));
+    fs.renameSync(P('data/beiseite.json'), P('data/dashboard.json'));
+  }],
   ['kaputte Datendatei', 'GET', '/api/projects?hidden=1', undefined, undefined, undefined, () => fs.writeFileSync(P('data/dashboard.json'), '{ kaputt')],
 ];
 
@@ -248,13 +267,19 @@ function normalize(v, key = '') {
   if (typeof v === 'string') {
     let s = v.split(TMP).join('<TMP>');
     if (key === 'updatedAt' || key === 'exportedAt') s = '<ZEIT>';
+    if (key === 'brokenFile') s = s.replace(/\d{8}-\d{6}$/, '<ZEIT>');
+    if (key === 'detail') s = '<SYSTEMMELDUNG>';
+    if (s.startsWith('Die Datendatei lässt sich gerade nicht lesen (')) s = s.replace(/\(.*\)/, '(<SYSTEMMELDUNG>)');
     if (key === 'backup' && s) s = s.replace(/\d{8}-\d{6}-\d{3}$/, '<ZEIT>');
     return s;
   }
   if (Array.isArray(v)) return v.map((x) => normalize(x));
   if (v && typeof v === 'object') {
     const out = {};
-    for (const [k, x] of Object.entries(v)) out[k.split(TMP).join('<TMP>')] = normalize(x, k);
+    for (const [k, x] of Object.entries(v)) {
+      if (k === 'folderId') continue;       // merkt sich nur das Rust-Backend
+      out[k.split(TMP).join('<TMP>')] = normalize(x, k);
+    }
     // Leerer Ordner: "Zuletzt geändert" ist die Ordnerzeit, die das Anlegen von Unterordnern verändert
     if ('lastModified' in out && out.lastModifiedFile === null && out.lastModified) out.lastModified = '<ORDNERZEIT>';
     return out;
@@ -325,6 +350,7 @@ try {
   results.push({ name: 'sicherungen vor dem Import', request: null, response: { backupCount: importBackups.length } });
   // Nach "kaputte Datendatei" muss eine Sicherung existieren
   const backups = fs.readdirSync(P('data')).filter((f) => f.startsWith('dashboard.json.bak-'));
+  results.push({ name: 'tägliche Sicherung', request: null, response: { backupCount: fs.readdirSync(P('data')).filter((f) => /^dashboard\.auto-\d{8}\.json$/.test(f)).length } });
   results.push({ name: 'sicherung der kaputten Datei', request: null, response: { backupCount: backups.length } });
 } finally {
   server.kill();

@@ -3365,6 +3365,23 @@
     }
   },
   {
+    "name": "fehler manuell: Ordner der Benutzer",
+    "request": {
+      "method": "POST",
+      "path": "/api/manual",
+      "body": {
+        "path": "C:\\Users"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Dieser Ordner ist zu weit gefasst: Seine Unterordner sind ganze Benutzerordner, Laufwerke oder Programme. Bitte einen Ordner darin wählen.",
+        "code": "path_too_wide"
+      }
+    }
+  },
+  {
     "name": "fehler manuell: fehlt",
     "request": {
       "method": "POST",
@@ -3945,6 +3962,92 @@
     }
   },
   {
+    "name": "fehler scan-ordner: Ordner der Benutzer",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": [
+          "<TMP>\\scan",
+          "c:\\users\\"
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Dieser Ordner ist zu weit gefasst: Seine Unterordner sind ganze Benutzerordner, Laufwerke oder Programme. Bitte einen Ordner darin wählen.",
+        "code": "path_too_wide"
+      }
+    }
+  },
+  {
+    "name": "scan-ordner: einer im anderen",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": [
+          "<TMP>\\scan",
+          "<TMP>\\scan\\Alpha"
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan",
+            "<TMP>\\scan\\Alpha"
+          ],
+          "manualPaths": [
+            "<TMP>\\extern\\Extern2"
+          ],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler löschen: enthält einen Scan-Ordner",
+    "request": {
+      "method": "POST",
+      "path": "/api/project/delete",
+      "body": {
+        "id": "<TMP>\\scan\\Alpha"
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "error": "Dieser Ordner ist geschützt: Er enthält persönliche Dateien, Systemdateien oder einen anderen Scan-Ordner. Bei Bedarf bitte selbst im Explorer löschen.",
+        "code": "delete_protected"
+      }
+    }
+  },
+  {
     "name": "scan-ordner: keiner",
     "request": {
       "method": "PUT",
@@ -4244,6 +4347,31 @@
         "code": "category_reserved",
         "params": {
           "name": "alle"
+        }
+      }
+    }
+  },
+  {
+    "name": "fehler kategorie: reserviert (englisch)",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/categories",
+      "body": {
+        "categories": [
+          {
+            "name": "No Category",
+            "color": "#e0a84f"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Der Name »No Category« ist reserviert.",
+        "code": "category_reserved",
+        "params": {
+          "name": "No Category"
         }
       }
     }
@@ -4759,6 +4887,282 @@
     }
   },
   {
+    "name": "fehler import: anderes Betriebssystem",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "app": "projectdeck",
+        "data": {
+          "version": 2,
+          "settings": {
+            "scanRoots": [
+              "/Users/name/Projekte"
+            ]
+          },
+          "projects": {
+            "/Users/name/Projekte/A": {
+              "status": "aktiv"
+            }
+          }
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Sicherung stammt von einem anderen Betriebssystem. Ihre Ordnerpfade gibt es hier nicht, deshalb wurde nichts geändert.",
+        "code": "import_other_system"
+      }
+    }
+  },
+  {
+    "name": "fehler import: zu umfangreich",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "projects": {
+          "<TMP>\\scan\\Alpha": {
+            "links": [
+              {
+                "title": "L0",
+                "url": "https://a.b/0"
+              },
+              {
+                "title": "L1",
+                "url": "https://a.b/1"
+              },
+              {
+                "title": "L2",
+                "url": "https://a.b/2"
+              },
+              {
+                "title": "L3",
+                "url": "https://a.b/3"
+              },
+              {
+                "title": "L4",
+                "url": "https://a.b/4"
+              },
+              {
+                "title": "L5",
+                "url": "https://a.b/5"
+              },
+              {
+                "title": "L6",
+                "url": "https://a.b/6"
+              },
+              {
+                "title": "L7",
+                "url": "https://a.b/7"
+              },
+              {
+                "title": "L8",
+                "url": "https://a.b/8"
+              },
+              {
+                "title": "L9",
+                "url": "https://a.b/9"
+              },
+              {
+                "title": "L10",
+                "url": "https://a.b/10"
+              },
+              {
+                "title": "L11",
+                "url": "https://a.b/11"
+              },
+              {
+                "title": "L12",
+                "url": "https://a.b/12"
+              },
+              {
+                "title": "L13",
+                "url": "https://a.b/13"
+              },
+              {
+                "title": "L14",
+                "url": "https://a.b/14"
+              },
+              {
+                "title": "L15",
+                "url": "https://a.b/15"
+              },
+              {
+                "title": "L16",
+                "url": "https://a.b/16"
+              },
+              {
+                "title": "L17",
+                "url": "https://a.b/17"
+              },
+              {
+                "title": "L18",
+                "url": "https://a.b/18"
+              },
+              {
+                "title": "L19",
+                "url": "https://a.b/19"
+              },
+              {
+                "title": "L20",
+                "url": "https://a.b/20"
+              },
+              {
+                "title": "L21",
+                "url": "https://a.b/21"
+              },
+              {
+                "title": "L22",
+                "url": "https://a.b/22"
+              },
+              {
+                "title": "L23",
+                "url": "https://a.b/23"
+              },
+              {
+                "title": "L24",
+                "url": "https://a.b/24"
+              },
+              {
+                "title": "L25",
+                "url": "https://a.b/25"
+              },
+              {
+                "title": "L26",
+                "url": "https://a.b/26"
+              },
+              {
+                "title": "L27",
+                "url": "https://a.b/27"
+              },
+              {
+                "title": "L28",
+                "url": "https://a.b/28"
+              },
+              {
+                "title": "L29",
+                "url": "https://a.b/29"
+              },
+              {
+                "title": "L30",
+                "url": "https://a.b/30"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Die Angaben zu »<TMP>\\scan\\Alpha« sind zu umfangreich. Es wurde nichts geändert.",
+        "code": "import_limits",
+        "params": {
+          "path": "<TMP>\\scan\\Alpha"
+        }
+      }
+    }
+  },
+  {
+    "name": "export: unverändert nach abgelehntem Import",
+    "request": {
+      "method": "GET",
+      "path": "/api/export"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "app": "projectdeck",
+        "exportedAt": "<ZEIT>",
+        "data": {
+          "version": 2,
+          "settings": {
+            "scanRoots": [
+              "<TMP>\\scan"
+            ],
+            "manualPaths": [
+              "<TMP>\\extern\\Extern2"
+            ],
+            "hiddenPaths": [],
+            "categories": [
+              {
+                "name": "Job",
+                "color": "#e0a84f"
+              }
+            ]
+          },
+          "projects": {
+            "<TMP>\\extern\\Extern2": {
+              "category": null,
+              "description": "Extern zwei Zeilen",
+              "status": "idee",
+              "priority": "mittel",
+              "deadline": null,
+              "notes": "",
+              "links": [],
+              "todos": [],
+              "start": null,
+              "updatedAt": "<ZEIT>"
+            },
+            "<TMP>\\scan\\Alpha": {
+              "category": "Job",
+              "description": "Beschreibung mit Tab",
+              "status": "aktiv",
+              "priority": "mittel",
+              "deadline": "2026-12-31",
+              "notes": "Notiz\nZeile 2",
+              "links": [
+                {
+                  "title": "Doku",
+                  "url": "https://example.com/doku"
+                },
+                {
+                  "title": "",
+                  "url": "file:///C:/x"
+                }
+              ],
+              "todos": [
+                {
+                  "text": "Erste Aufgabe",
+                  "done": false
+                },
+                {
+                  "text": "Zweite",
+                  "done": true
+                },
+                {
+                  "text": "Dritte ohne done",
+                  "done": false
+                }
+              ],
+              "start": null,
+              "updatedAt": "<ZEIT>"
+            },
+            "<TMP>\\scan\\Beta": {
+              "category": null,
+              "description": "",
+              "status": "idee",
+              "priority": "mittel",
+              "deadline": null,
+              "notes": "",
+              "links": [],
+              "todos": [
+                {
+                  "text": "Nur eine",
+                  "done": false
+                }
+              ],
+              "start": null,
+              "updatedAt": "<ZEIT>"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
     "name": "import: Export-Datei",
     "request": {
       "method": "POST",
@@ -4957,6 +5361,90 @@
     }
   },
   {
+    "name": "import: Angaben ohne Ordner",
+    "request": {
+      "method": "POST",
+      "path": "/api/import",
+      "body": {
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan2"
+          ]
+        },
+        "projects": {
+          "<TMP>\\scan2\\Alt": {
+            "notes": "von früher"
+          }
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "projects": 1,
+        "backup": "dashboard.json.vor-import-<ZEIT>"
+      }
+    }
+  },
+  {
+    "name": "fehler anlegen: alte Angaben",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "Alt"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": "Zu »Alt« gibt es noch Angaben von einem früheren Ordner.",
+        "code": "old_data",
+        "params": {
+          "name": "Alt"
+        }
+      }
+    }
+  },
+  {
+    "name": "anlegen: alte Angaben übernehmen",
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "body": {
+        "name": "Alt",
+        "oldData": "keep"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": "<TMP>\\scan2\\Alt",
+        "name": "Alt",
+        "path": "<TMP>\\scan2\\Alt",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "von früher",
+        "links": [],
+        "todos": []
+      }
+    }
+  },
+  {
     "name": "import: alte Export-Datei (Name vor der Umbenennung)",
     "request": {
       "method": "POST",
@@ -5000,6 +5488,52 @@
         "ok": true,
         "projects": 0,
         "backup": "dashboard.json.vor-import-<ZEIT>"
+      }
+    }
+  },
+  {
+    "name": "gesperrte Datendatei: Fehler statt leerer Daten",
+    "request": {
+      "method": "PUT",
+      "path": "/api/settings/scanroots",
+      "body": {
+        "scanRoots": []
+      }
+    },
+    "response": {
+      "status": 500,
+      "body": {
+        "error": "Die Datendatei lässt sich gerade nicht lesen (<SYSTEMMELDUNG>). Es wurde nichts geändert.",
+        "code": "data_unreadable",
+        "params": {
+          "detail": "<SYSTEMMELDUNG>"
+        }
+      }
+    }
+  },
+  {
+    "name": "wieder lesbar: nichts verloren",
+    "request": {
+      "method": "GET",
+      "path": "/api/export"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "app": "projectdeck",
+        "exportedAt": "<ZEIT>",
+        "data": {
+          "version": 2,
+          "settings": {
+            "scanRoots": [
+              "<TMP>\\scan"
+            ],
+            "manualPaths": [],
+            "hiddenPaths": [],
+            "categories": []
+          },
+          "projects": {}
+        }
       }
     }
   },
@@ -5128,7 +5662,8 @@
             "#c9a27e"
           ],
           "defaultScanRoot": "<TMP>\\scan"
-        }
+        },
+        "brokenFile": "dashboard.json.bak-<ZEIT>"
       }
     }
   },
@@ -5136,7 +5671,14 @@
     "name": "sicherungen vor dem Import",
     "request": null,
     "response": {
-      "backupCount": 3
+      "backupCount": 4
+    }
+  },
+  {
+    "name": "tägliche Sicherung",
+    "request": null,
+    "response": {
+      "backupCount": 1
     }
   },
   {
