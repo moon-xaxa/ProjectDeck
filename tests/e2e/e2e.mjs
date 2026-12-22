@@ -333,6 +333,7 @@ function pressHotkey() {
   const r = WIN
     ? spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(HERE, 'press-hotkey.ps1')], { encoding: 'utf8' })
     : spawnSync('python3', [path.join(HERE, 'press-hotkey.py')], { encoding: 'utf8' });
+  if (r.stdout.trim()) log(r.stdout.trim().replace(/^/gm, '    '));
   assert.equal(r.status, 0, `Tastenkürzel nicht gedrückt: ${r.stderr}`);
 }
 

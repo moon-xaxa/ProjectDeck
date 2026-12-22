@@ -1013,10 +1013,10 @@ function Invoke-PutProject($Request, $Response) {
         notes       = $notes
         links       = [object[]]$links
         todos       = [object[]]$todos
+        pinned      = $pinned
         start       = $start
         updatedAt   = (Get-IsoUtc ([datetime]::UtcNow))
     }
-    if ($pinned) { $stored.pinned = $true }
     if ($model.projects.ContainsKey($id)) { [void]$model.projects.Remove($id) }
     $model.projects[$id] = $stored
     Save-Model $model

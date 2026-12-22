@@ -61,9 +61,7 @@ impl Meta {
         m.insert("notes".into(), Value::String(self.notes.clone()));
         m.insert("links".into(), Value::Array(self.links.clone()));
         m.insert("todos".into(), Value::Array(self.todos.clone()));
-        if self.pinned {
-            m.insert("pinned".into(), Value::Bool(true));
-        }
+        m.insert("pinned".into(), Value::Bool(self.pinned));
         m.insert("start".into(), start_json(&self.start));
         m.insert("updatedAt".into(), self.updated_at.clone());
         if let Some(id) = &self.folder_id {

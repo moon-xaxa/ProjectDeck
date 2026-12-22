@@ -52,7 +52,14 @@ warn you the first time you open it. This is expected.
   with `.` (and hidden folders on Windows) are left out.
 - **Status, priority, deadline, category** for each project, plus a short description, notes and links.
   Filter and sort by any of them.
-- **To-dos** on every card: type and press Enter, tick off, and bring back done items when needed.
+- **To-dos** on every card: type and press Enter, tick off, and bring back done items when needed. Each to-do can
+  have its own date.
+- **Today:** one page with all open to-dos and upcoming deadlines of all projects, most urgent first.
+- **Pin** the projects that should always come first.
+- **Quick open** with `Ctrl+P` (`⌘ P` on macOS): type a few letters, press Enter, and the project opens in VS Code
+  (`Ctrl+Enter`: folder, `Shift+Enter`: details). In Settings you can turn on a shortcut that works from any program;
+  ProjectDeck then keeps running in the background when you close the window. (On Linux this needs X11; on Wayland it
+  often does not work.)
 - **Last changed:** each card shows when something in the folder was last edited (folders like
   `node_modules` and `.git` are ignored).
 - **Open with one click:** in the file manager, in VS Code, or with a *start target*: a file in the project
@@ -180,6 +187,12 @@ Die Sprache folgt dem System und lässt sich unter Zahnrad → Einstellungen →
 [Your data](#your-data) genannten Ordner. Sichern und Wiederherstellen über Zahnrad → Einstellungen → Daten.
 Zusätzlich sichert ProjectDeck den Stand jedes Tages, an dem du etwas änderst (`dashboard.auto-<Tag>.json`, die letzten
 sieben). Ins Internet geht es nur, um nach Updates zu sehen. Projektordner werden nur gelesen; in den Papierkorb kommt ein Ordner nur, wenn du ein Projekt ausdrücklich löschst.
+
+**Heute, Datum und Anpinnen:** To-dos können ein eigenes Datum haben. Die Seite „Heute“ zeigt alle offenen To-dos und
+nahen Deadlines aller Projekte, das Dringendste zuerst. Angepinnte Projekte stehen immer vorne.
+
+**Schnell öffnen:** `Strg+P` (Mac: `⌘ P`), Namen tippen, Enter. Unter Einstellungen → Tastenkürzel von überall geht das
+auch aus jedem anderen Programm; ProjectDeck läuft dann nach dem Schließen des Fensters im Hintergrund weiter.
 
 **Umbenannte Ordner** behalten ihre Angaben, solange sie auf demselben Laufwerk in einem Scan-Ordner bleiben. Was
 sich nicht wiederfinden lässt, steht unter Einstellungen → Angaben ohne Ordner und lässt sich dort zuordnen.

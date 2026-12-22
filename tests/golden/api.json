@@ -5234,6 +5234,7 @@
                   "done": false
                 }
               ],
+              "pinned": false,
               "start": null,
               "updatedAt": "<ZEIT>"
             },
@@ -5251,6 +5252,7 @@
                   "done": false
                 }
               ],
+              "pinned": false,
               "start": null,
               "updatedAt": "<ZEIT>"
             }
@@ -5622,6 +5624,7 @@
                   "done": false
                 }
               ],
+              "pinned": false,
               "start": null,
               "updatedAt": "<ZEIT>"
             },
@@ -5639,6 +5642,7 @@
                   "done": false
                 }
               ],
+              "pinned": false,
               "start": null,
               "updatedAt": "<ZEIT>"
             }
