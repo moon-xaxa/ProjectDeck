@@ -118,6 +118,16 @@ const CASES = [
   ['todos: ein einziger Eintrag bleibt eine Liste', 'PUT', '/api/project', { id: BETA, todos: [{ text: 'Nur eine', done: false }] }],
   ['todos: ein Eintrag nach dem Neuladen', 'GET', '/api/projects?hidden=1'],
 
+  // Datum eines To-dos, Anpinnen
+  ['todos: mit Datum', 'PUT', '/api/project', { id: BETA, todos: [{ text: 'Mit Datum', done: false, due: '2026-12-31' }, { text: 'Ohne', done: false, due: null }, { text: 'Leer', done: true, due: '' }] }],
+  ['fehler todos: Datum unmöglich', 'PUT', '/api/project', { id: BETA, todos: [{ text: 'a', done: false, due: '2026-02-30' }] }],
+  ['fehler todos: Datum kein Text', 'PUT', '/api/project', { id: BETA, todos: [{ text: 'a', done: false, due: 5 }] }],
+  ['anpinnen', 'PUT', '/api/project', { id: BETA, pinned: true }],
+  ['anpinnen: bleibt beim Speichern anderer Felder', 'PUT', '/api/project', { id: BETA, notes: 'x' }],
+  ['fehler anpinnen: kein Wahrheitswert', 'PUT', '/api/project', { id: BETA, pinned: 'ja' }],
+  ['datum und anpinnen nach dem Neuladen', 'GET', '/api/projects?hidden=1'],
+  ['anpinnen: lösen', 'PUT', '/api/project', { id: BETA, pinned: false, notes: '', todos: [{ text: 'Nur eine', done: false }] }],
+
   // Startziel
   ['start: Datei', 'PUT', '/api/project', { id: ALPHA, start: { type: 'file', value: '.\\start.bat' } }],
   ['start: Datei mit Schrägstrich', 'PUT', '/api/project', { id: ALPHA, start: { type: 'file', value: 'scripts/run.ps1' } }],

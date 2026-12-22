@@ -224,6 +224,7 @@ fn merge(own: Meta, old: Meta) -> Meta {
         notes: notes.join("\n\n"),
         links,
         todos,
+        pinned: own.pinned || old.pinned,
         start: own.start.or(old.start),
         updated_at: own.updated_at,
         folder_id: own.folder_id,

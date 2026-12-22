@@ -213,7 +213,8 @@ fn orphans_can_be_assigned_and_deleted() {
     let s = Setup::new();
     let (alpha, beta, gamma) = (s.path("scan/Alpha"), s.path("scan/Beta"), s.path("scan/Gamma"));
     s.ok("PUT", "/api/project", json!({ "id": alpha, "description": "Alt", "notes": "alte Notiz", "status": "aktiv",
-        "links": [{ "title": "a", "url": "https://a.b" }], "todos": [{ "text": "alt", "done": false }] }));
+        "links": [{ "title": "a", "url": "https://a.b" }], "todos": [{ "text": "alt", "done": false, "due": "2026-12-31" }],
+        "pinned": true }));
     s.ok("PUT", "/api/project", json!({ "id": beta, "notes": "weg damit" }));
     s.ok("PUT", "/api/project", json!({ "id": gamma, "description": "Neu", "notes": "neue Notiz", "priority": "hoch",
         "links": [{ "title": "b", "url": "https://a.b" }], "todos": [{ "text": "neu", "done": true }] }));
@@ -234,7 +235,8 @@ fn orphans_can_be_assigned_and_deleted() {
     assert_eq!(p["notes"], "neue Notiz\n\nAlt\n\nalte Notiz");
     assert_eq!((p["status"].as_str(), p["priority"].as_str()), (Some("aktiv"), Some("hoch")));
     assert_eq!(p["links"], json!([{ "title": "b", "url": "https://a.b" }]));
-    assert_eq!(p["todos"], json!([{ "text": "alt", "done": false }, { "text": "neu", "done": true }]));
+    assert_eq!(p["todos"], json!([{ "text": "alt", "done": false, "due": "2026-12-31" }, { "text": "neu", "done": true }]));
+    assert_eq!(p["pinned"], true);
     s.ok("POST", "/api/orphans/delete", json!({ "path": beta }));
     assert_eq!(s.ok("GET", "/api/orphans", Value::Null)["orphans"], json!([]));
 }

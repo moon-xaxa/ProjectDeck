@@ -588,7 +588,7 @@ function Get-CleanLinks($Raw) {
     return , $list.ToArray()
 }
 
-# Gespeicherte To-dos in Form bringen: nur Einträge mit Text, done nur bei echtem true
+# Gespeicherte To-dos in Form bringen: nur Einträge mit Text, done nur bei echtem true, due nur bei gültigem Datum
 function Get-CleanTodos($Raw) {
     $list = New-Object System.Collections.Generic.List[object]
     if (Test-IsList $Raw) {
@@ -597,7 +597,10 @@ function Get-CleanTodos($Raw) {
             $text = Get-Field $t 'text'
             if (-not ($text -is [string]) -or [string]::IsNullOrWhiteSpace($text)) { continue }
             $done = Get-Field $t 'done'
-            $list.Add([ordered]@{ text = $text; done = (($done -is [bool]) -and $done) })
+            $item = [ordered]@{ text = $text; done = (($done -is [bool]) -and $done) }
+            $due = Get-Field $t 'due'
+            if ($null -ne $due -and (Test-Deadline $due)) { $item.due = $due }
+            $list.Add($item)
         }
     }
     return , $list.ToArray()
@@ -671,6 +674,7 @@ function Get-StoredMeta($Model, [string]$Id) {
         notes       = $notes
         links       = (Get-CleanLinks (Get-Field $e 'links'))
         todos       = (Get-CleanTodos (Get-Field $e 'todos'))
+        pinned      = ((Get-Field $e 'pinned') -is [bool] -and (Get-Field $e 'pinned'))
         start       = (Get-CleanStart (Get-Field $e 'start'))
         updatedAt   = (Get-Field $e 'updatedAt')
     }
@@ -719,6 +723,7 @@ function Get-ProjectView($Model, $Entry, [bool]$Force = $false, [bool]$CachedOnl
         notes            = $meta.notes
         links            = $meta.links
         todos            = $meta.todos
+        pinned           = $meta.pinned
     }
 }
 
@@ -824,7 +829,7 @@ function Invoke-CreateProject($Request, $Response) {
     # Von einem früheren Ordner gleichen Namens können noch Angaben da sein: nicht still übernehmen
     if ($model.projects.ContainsKey($full)) {
         $m = Get-StoredMeta $model $full
-        $blank = -not ($m.category -or $m.description.Trim() -or $m.notes.Trim() -or $m.deadline -or $m.start -or @($m.links).Count -or @($m.todos).Count) -and
+        $blank = -not ($m.category -or $m.description.Trim() -or $m.notes.Trim() -or $m.deadline -or $m.start -or $m.pinned -or @($m.links).Count -or @($m.todos).Count) -and
             $m.status -eq 'idee' -and $m.priority -eq 'mittel'
         $choice = [string](Get-Field $body 'oldData')
         if (-not $blank -and @('keep', 'discard') -cnotcontains $choice) {
@@ -933,10 +938,21 @@ function Invoke-PutProject($Request, $Response) {
             $text = ($text -replace '[\r\n\t]+', ' ').Trim()
             if ($text -eq '') { throw [ApiError]::new(400, 'todo_empty', 'Ein To-do darf nicht leer sein.', @{}) }
             if ($text.Length -gt 300) { throw [ApiError]::new(400, 'todo_too_long', 'Ein To-do darf höchstens 300 Zeichen lang sein.', @{ max = 300 }) }
-            $clean.Add([ordered]@{ text = $text; done = $done })
+            $item = [ordered]@{ text = $text; done = $done }
+            $due = Get-Field $t 'due'
+            if ($null -ne $due -and -not ($due -is [string] -and $due -eq '')) {
+                if (-not (Test-Deadline $due)) { throw [ApiError]::new(400, 'todo_due_invalid', 'Ungültiges Datum bei einem To-do. Erwartet: null oder JJJJ-MM-TT.', @{}) }
+                $item.due = $due
+            }
+            $clean.Add($item)
         }
         if ($clean.Count -gt 200) { throw [ApiError]::new(400, 'todos_too_many', 'Höchstens 200 To-dos pro Projekt.', @{ max = 200 }) }
         $todos = $clean.ToArray()
+    }
+    $pinned = $cur.pinned
+    if ((Test-Key $body 'pinned')) {
+        $pinned = $body['pinned']
+        if (-not ($pinned -is [bool])) { throw [ApiError]::new(400, 'pinned_not_bool', '„pinned“ muss true oder false sein.', @{}) }
     }
     $start = $cur.start
     if ((Test-Key $body 'start')) {
@@ -1000,6 +1016,7 @@ function Invoke-PutProject($Request, $Response) {
         start       = $start
         updatedAt   = (Get-IsoUtc ([datetime]::UtcNow))
     }
+    if ($pinned) { $stored.pinned = $true }
     if ($model.projects.ContainsKey($id)) { [void]$model.projects.Remove($id) }
     $model.projects[$id] = $stored
     Save-Model $model
@@ -1435,7 +1452,7 @@ function Invoke-Import($Request, $Response) {
         }
     }
     # Nur bekannte Felder übernehmen; ungültige Werte ersetzt das Lesen später durch Standardwerte
-    $known = @('category', 'description', 'status', 'priority', 'deadline', 'notes', 'links', 'todos', 'start', 'updatedAt')
+    $known = @('category', 'description', 'status', 'priority', 'deadline', 'notes', 'links', 'todos', 'pinned', 'start', 'updatedAt')
     foreach ($id in @($model.projects.Keys)) {
         $clean = [ordered]@{}
         foreach ($k in $known) { if ((Test-Key $model.projects[$id] $k)) { $clean[$k] = $model.projects[$id][$k] } }

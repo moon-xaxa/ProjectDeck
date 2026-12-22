@@ -43,7 +43,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Beta",
@@ -66,7 +67,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Gamma",
@@ -89,7 +91,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           }
         ],
         "warnings": [],
@@ -149,7 +152,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Beta",
@@ -172,7 +176,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Gamma",
@@ -195,7 +200,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           }
         ],
         "warnings": [],
@@ -255,7 +261,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Beta",
@@ -278,7 +285,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Gamma",
@@ -301,7 +309,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           }
         ],
         "warnings": [],
@@ -386,7 +395,8 @@
             "url": "file:///C:/x"
           }
         ],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -432,7 +442,8 @@
             "url": "file:///C:/x"
           }
         ],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -531,7 +542,8 @@
             "url": "file:///C:/x"
           }
         ],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -568,7 +580,8 @@
         "deadline": null,
         "notes": "",
         "links": [],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -1081,7 +1094,8 @@
             "text": "Dritte ohne done",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -1140,7 +1154,8 @@
             "text": "Dritte ohne done",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -2113,7 +2128,8 @@
         "deadline": null,
         "notes": "",
         "links": [],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -2160,7 +2176,8 @@
             "text": "Nur eine",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -2217,7 +2234,8 @@
                 "text": "Dritte ohne done",
                 "done": false
               }
-            ]
+            ],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Beta",
@@ -2245,7 +2263,8 @@
                 "text": "Nur eine",
                 "done": false
               }
-            ]
+            ],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Gamma",
@@ -2268,7 +2287,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           }
         ],
         "warnings": [],
@@ -2303,6 +2323,448 @@
           ],
           "defaultScanRoot": "<TMP>\\scan"
         }
+      }
+    }
+  },
+  {
+    "name": "todos: mit Datum",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "todos": [
+          {
+            "text": "Mit Datum",
+            "done": false,
+            "due": "2026-12-31"
+          },
+          {
+            "text": "Ohne",
+            "done": false,
+            "due": null
+          },
+          {
+            "text": "Leer",
+            "done": true,
+            "due": ""
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "name": "Beta",
+        "path": "<TMP>\\scan\\Beta",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": [
+          {
+            "text": "Mit Datum",
+            "done": false,
+            "due": "2026-12-31"
+          },
+          {
+            "text": "Ohne",
+            "done": false
+          },
+          {
+            "text": "Leer",
+            "done": true
+          }
+        ],
+        "pinned": false
+      }
+    }
+  },
+  {
+    "name": "fehler todos: Datum unmöglich",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "todos": [
+          {
+            "text": "a",
+            "done": false,
+            "due": "2026-02-30"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ungültiges Datum bei einem To-do. Erwartet: null oder JJJJ-MM-TT.",
+        "code": "todo_due_invalid"
+      }
+    }
+  },
+  {
+    "name": "fehler todos: Datum kein Text",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "todos": [
+          {
+            "text": "a",
+            "done": false,
+            "due": 5
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "Ungültiges Datum bei einem To-do. Erwartet: null oder JJJJ-MM-TT.",
+        "code": "todo_due_invalid"
+      }
+    }
+  },
+  {
+    "name": "anpinnen",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "pinned": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "name": "Beta",
+        "path": "<TMP>\\scan\\Beta",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": [
+          {
+            "text": "Mit Datum",
+            "done": false,
+            "due": "2026-12-31"
+          },
+          {
+            "text": "Ohne",
+            "done": false
+          },
+          {
+            "text": "Leer",
+            "done": true
+          }
+        ],
+        "pinned": true
+      }
+    }
+  },
+  {
+    "name": "anpinnen: bleibt beim Speichern anderer Felder",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "notes": "x"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "name": "Beta",
+        "path": "<TMP>\\scan\\Beta",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "x",
+        "links": [],
+        "todos": [
+          {
+            "text": "Mit Datum",
+            "done": false,
+            "due": "2026-12-31"
+          },
+          {
+            "text": "Ohne",
+            "done": false
+          },
+          {
+            "text": "Leer",
+            "done": true
+          }
+        ],
+        "pinned": true
+      }
+    }
+  },
+  {
+    "name": "fehler anpinnen: kein Wahrheitswert",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "pinned": "ja"
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": "„pinned“ muss true oder false sein.",
+        "code": "pinned_not_bool"
+      }
+    }
+  },
+  {
+    "name": "datum und anpinnen nach dem Neuladen",
+    "request": {
+      "method": "GET",
+      "path": "/api/projects?hidden=1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "projects": [
+          {
+            "id": "<TMP>\\scan\\Alpha",
+            "name": "Alpha",
+            "path": "<TMP>\\scan\\Alpha",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": "Arbeit",
+            "description": "Beschreibung mit Tab",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-02-01T08:30:00Z",
+            "lastModifiedFile": "README.md",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "aktiv",
+            "priority": "mittel",
+            "deadline": "2026-12-31",
+            "notes": "Notiz\nZeile 2",
+            "links": [
+              {
+                "title": "Doku",
+                "url": "https://example.com/doku"
+              },
+              {
+                "title": "",
+                "url": "file:///C:/x"
+              }
+            ],
+            "todos": [
+              {
+                "text": "Erste Aufgabe",
+                "done": false
+              },
+              {
+                "text": "Zweite",
+                "done": true
+              },
+              {
+                "text": "Dritte ohne done",
+                "done": false
+              }
+            ],
+            "pinned": false
+          },
+          {
+            "id": "<TMP>\\scan\\Beta",
+            "name": "Beta",
+            "path": "<TMP>\\scan\\Beta",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "<ORDNERZEIT>",
+            "lastModifiedFile": null,
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "x",
+            "links": [],
+            "todos": [
+              {
+                "text": "Mit Datum",
+                "done": false,
+                "due": "2026-12-31"
+              },
+              {
+                "text": "Ohne",
+                "done": false
+              },
+              {
+                "text": "Leer",
+                "done": true
+              }
+            ],
+            "pinned": true
+          },
+          {
+            "id": "<TMP>\\scan\\Gamma",
+            "name": "Gamma",
+            "path": "<TMP>\\scan\\Gamma",
+            "source": "scan",
+            "missing": false,
+            "hidden": false,
+            "isDashboard": false,
+            "category": null,
+            "description": "",
+            "start": null,
+            "startExists": false,
+            "lastModified": "2026-01-15T10:00:00Z",
+            "lastModifiedFile": "notes.txt",
+            "lastModifiedPartial": false,
+            "lastModifiedPending": false,
+            "status": "idee",
+            "priority": "mittel",
+            "deadline": null,
+            "notes": "",
+            "links": [],
+            "todos": [],
+            "pinned": false
+          }
+        ],
+        "warnings": [],
+        "warningItems": [],
+        "hiddenCount": 0,
+        "firstRun": false,
+        "settings": {
+          "scanRoots": [
+            "<TMP>\\scan"
+          ],
+          "manualPaths": [],
+          "hiddenPaths": [],
+          "categories": [
+            {
+              "name": "Arbeit",
+              "color": "#e0a84f"
+            },
+            {
+              "name": "Privat",
+              "color": "#e07b5a"
+            }
+          ],
+          "palette": [
+            "#e0a84f",
+            "#e07b5a",
+            "#d58aa0",
+            "#b48ec9",
+            "#8fa6c9",
+            "#7fb3a3",
+            "#a8b86a",
+            "#c9a27e"
+          ],
+          "defaultScanRoot": "<TMP>\\scan"
+        }
+      }
+    }
+  },
+  {
+    "name": "anpinnen: lösen",
+    "request": {
+      "method": "PUT",
+      "path": "/api/project",
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "pinned": false,
+        "notes": "",
+        "todos": [
+          {
+            "text": "Nur eine",
+            "done": false
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "<TMP>\\scan\\Beta",
+        "name": "Beta",
+        "path": "<TMP>\\scan\\Beta",
+        "source": "scan",
+        "missing": false,
+        "hidden": false,
+        "isDashboard": false,
+        "category": null,
+        "description": "",
+        "start": null,
+        "startExists": false,
+        "lastModified": "<ORDNERZEIT>",
+        "lastModifiedFile": null,
+        "lastModifiedPartial": false,
+        "lastModifiedPending": false,
+        "status": "idee",
+        "priority": "mittel",
+        "deadline": null,
+        "notes": "",
+        "links": [],
+        "todos": [
+          {
+            "text": "Nur eine",
+            "done": false
+          }
+        ],
+        "pinned": false
       }
     }
   },
@@ -2367,7 +2829,8 @@
             "text": "Dritte ohne done",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -2432,7 +2895,8 @@
             "text": "Dritte ohne done",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -2497,7 +2961,8 @@
             "text": "Dritte ohne done",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -2562,7 +3027,8 @@
             "text": "Dritte ohne done",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -2621,7 +3087,8 @@
             "text": "Dritte ohne done",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -2813,7 +3280,8 @@
         "deadline": null,
         "notes": "",
         "links": [],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -3013,7 +3481,8 @@
             "text": "Nur eine",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -3070,7 +3539,8 @@
                 "text": "Dritte ohne done",
                 "done": false
               }
-            ]
+            ],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Gamma",
@@ -3093,7 +3563,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Neu 1",
@@ -3116,7 +3587,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           }
         ],
         "warnings": [],
@@ -3194,7 +3666,8 @@
             "text": "Nur eine",
             "done": false
           }
-        ]
+        ],
+        "pinned": false
       }
     }
   },
@@ -3250,7 +3723,8 @@
         "deadline": null,
         "notes": "",
         "links": [],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -3455,7 +3929,8 @@
         "deadline": null,
         "notes": "",
         "links": [],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -3579,7 +4054,8 @@
         "deadline": null,
         "notes": "",
         "links": [],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -3719,7 +4195,8 @@
                 "text": "Dritte ohne done",
                 "done": false
               }
-            ]
+            ],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Beta",
@@ -3747,7 +4224,8 @@
                 "text": "Nur eine",
                 "done": false
               }
-            ]
+            ],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Gamma",
@@ -3770,7 +4248,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Neu 1",
@@ -3793,7 +4272,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan2\\Delta",
@@ -3816,7 +4296,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\extern\\Extern2",
@@ -3839,7 +4320,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           }
         ],
         "warnings": [],
@@ -4138,7 +4620,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           }
         ],
         "warnings": [],
@@ -4716,6 +5199,7 @@
               "notes": "",
               "links": [],
               "todos": [],
+              "pinned": false,
               "start": null,
               "updatedAt": "<ZEIT>"
             },
@@ -5103,6 +5587,7 @@
               "notes": "",
               "links": [],
               "todos": [],
+              "pinned": false,
               "start": null,
               "updatedAt": "<ZEIT>"
             },
@@ -5268,7 +5753,8 @@
                 "text": "done kaputt",
                 "done": false
               }
-            ]
+            ],
+            "pinned": false
           }
         ],
         "warnings": [],
@@ -5440,7 +5926,8 @@
         "deadline": null,
         "notes": "von früher",
         "links": [],
-        "todos": []
+        "todos": [],
+        "pinned": false
       }
     }
   },
@@ -5568,7 +6055,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Beta",
@@ -5591,7 +6079,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Gamma",
@@ -5614,7 +6103,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           },
           {
             "id": "<TMP>\\scan\\Neu 1",
@@ -5637,7 +6127,8 @@
             "deadline": null,
             "notes": "",
             "links": [],
-            "todos": []
+            "todos": [],
+            "pinned": false
           }
         ],
         "warnings": [],

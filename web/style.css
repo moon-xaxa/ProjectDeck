@@ -558,6 +558,80 @@ input[type="text"].todo-text:hover { border-color: var(--border-2); }
 .todo-clear { align-self: flex-start; }
 .todo-head-sum { font-weight: 400; letter-spacing: 0; text-transform: none; }
 
+/* Datum eines To-dos */
+.due { position: relative; display: inline-flex; align-items: center; flex: none; }
+.due-btn, .due-text {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 7px;
+  background: none; border: 1px solid var(--border-2); border-radius: 6px;
+  color: var(--muted); font-size: 12.5px; white-space: nowrap;
+}
+.due-btn { cursor: pointer; }
+.due-btn:hover { border-color: rgba(245, 158, 11, .55); color: var(--text); }
+.due-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.due.is-empty .due-btn { border-color: transparent; padding: 0 5px; }
+.due.soon .due-btn, .due.soon .due-text { color: var(--accent); border-color: rgba(245, 158, 11, .4); }
+.due.overdue .due-btn, .due.overdue .due-text { color: #ff7b7b; border-color: rgba(239, 68, 68, .45); }
+.todo-item .due.is-empty { opacity: 0; }
+.todo-item:hover .due.is-empty, .todo-item .due.is-empty:focus-within, .todo-item .due.editing { opacity: 1; }
+@media (hover: none) { .todo-item .due.is-empty { opacity: 1; } }
+/* Unsichtbar, aber an der Stelle des Knopfs: dort öffnet sich die Auswahl */
+input[type="date"].due-input { position: absolute; inset: auto 0 0 0; width: 100%; height: 100%; padding: 0; opacity: 0; pointer-events: none; }
+.due.editing .due-btn { display: none; }
+.due.editing input.due-input { position: static; width: 138px; height: 28px; padding: 0 6px; opacity: 1; pointer-events: auto; font-size: 13px; }
+.due-clear { width: 22px; height: 22px; }
+.due-clear svg { width: 13px; height: 13px; }
+.todo-new { display: flex; align-items: center; gap: 6px; }
+.todo-new input[type="text"] { flex: 1; }
+.due-holder { flex: none; display: inline-flex; }
+.todo-toggle.is-due .todo-sum { color: #ff9d7a; }
+
+/* Anpinnen */
+.card-head-right { display: flex; align-items: center; gap: 4px; flex: none; }
+.card-pin { width: 26px; height: 26px; opacity: 0; }
+.card-pin svg { width: 16px; height: 16px; }
+.card:hover .card-pin, .card-pin:focus-visible, .card-pin[aria-pressed="true"] { opacity: 1; }
+.card-pin[aria-pressed="true"] { color: var(--accent); }
+.card-pin[aria-pressed="true"] svg { fill: rgba(245, 158, 11, .3); }
+@media (hover: none) { .card-pin { opacity: 1; } }
+
+/* Seite „Heute“ */
+.dot.dot-today { background: none; border: 2.5px solid var(--accent); box-shadow: none; }
+.cat-item[data-cat="__heute"] { margin-bottom: 8px; }
+.cat-item.is-due .count { padding: 0 7px; border-radius: 999px; background: rgba(239, 91, 60, .2); color: #ff9d7a; font-weight: 600; }
+body[data-view="today"] .sort:not(.cat-select-wrap),
+body[data-view="today"] .switch:has(#groupToggle) { display: none; }
+.today { max-width: 900px; gap: 26px; }
+.today-group .group-head { margin-bottom: 8px; }
+.today-group.is-overdue .group-head { color: #ff7b7b; }
+.today-group.is-today .group-head { color: var(--accent); }
+.today-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.today-item { min-height: 44px; padding: 4px 8px 4px 14px; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.today-item.is-deadline .todo-text { color: var(--muted); cursor: default; }
+.today-mark { display: grid; place-items: center; width: 16px; color: var(--muted); }
+.today-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.today-project {
+  display: flex; align-items: center; gap: 9px; flex: 0 1 200px; min-width: 0;
+  height: 32px; padding: 0 10px;
+  background: none; border: 1px solid transparent; border-radius: var(--radius-sm);
+  color: #d4ccc0; font-size: 13.5px; text-align: left; cursor: pointer;
+}
+.today-project:hover { background: var(--surface-3); color: var(--text); }
+.today-project .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Schnellöffner */
+.quick { margin-top: 12vh; }
+.quick-inner { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.quick-inner > input { width: 100%; height: 46px; font-size: 17px; }
+.quick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.quick-item { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 4px 12px; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; }
+.quick-item:hover { background: var(--surface-3); }
+.quick-item[aria-selected="true"] { background: rgba(245, 158, 11, .14); border-color: rgba(245, 158, 11, .35); }
+.quick-name { flex: 0 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-desc { flex: 1; min-width: 0; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dialog .quick-keys, .dialog .quick-empty { margin: 2px 4px; }
+.hotkey-select { width: auto; min-width: 210px; }
+
 .empty {
   margin: 80px auto;
   max-width: 460px;
@@ -918,6 +992,8 @@ textarea {
   main { padding: 16px 14px 40px; }
   .link-form, .start-row { grid-template-columns: 1fr; }
   .grid { grid-template-columns: 1fr; }
+  .today-item { flex-wrap: wrap; }
+  .today-item .todo-text { flex: 1 1 60%; }
   .result-count { margin-left: 0; }
 }
 

@@ -17,4 +17,10 @@ tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-updater = "2"
+tauri-plugin-global-shortcut = "2"
 serde_json = "1"
+
+# Symbol neben der Uhr. Nicht unter Linux: Es bräuchte dort eine Systembibliothek, ohne die das Programm abstürzt,
+# und GNOME zeigt solche Symbole gar nicht an.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tauri = { version = "2", features = ["tray-icon"] }

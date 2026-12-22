@@ -41,6 +41,8 @@ pub struct Meta {
     pub notes: String,
     pub links: Vec<Value>,
     pub todos: Vec<Value>,
+    /// Steht in der Übersicht immer vorne
+    pub pinned: bool,
     pub start: Option<Start>,
     pub updated_at: Value,
     /// Kennung des Ordners (platform::folder_id), damit ein umbenannter Ordner wiedererkannt wird
@@ -59,6 +61,9 @@ impl Meta {
         m.insert("notes".into(), Value::String(self.notes.clone()));
         m.insert("links".into(), Value::Array(self.links.clone()));
         m.insert("todos".into(), Value::Array(self.todos.clone()));
+        if self.pinned {
+            m.insert("pinned".into(), Value::Bool(true));
+        }
         m.insert("start".into(), start_json(&self.start));
         m.insert("updatedAt".into(), self.updated_at.clone());
         if let Some(id) = &self.folder_id {
@@ -77,6 +82,7 @@ impl Meta {
             && self.notes.trim().is_empty()
             && self.links.is_empty()
             && self.todos.is_empty()
+            && !self.pinned
             && self.start.is_none()
     }
 }
@@ -96,7 +102,16 @@ pub fn clean_links(raw: Option<&Value>) -> Vec<Value> {
         .collect()
 }
 
-/// Gespeicherte To-dos in Form bringen: nur Einträge mit Text, done nur bei echtem true.
+/// Ein To-do, wie es gespeichert und ausgeliefert wird; `due` (JJJJ-MM-TT) steht nur da, wenn es eins gibt.
+pub fn todo_json(text: &str, done: bool, due: Option<&str>) -> Value {
+    let mut t = json!({ "text": text, "done": done });
+    if let Some(due) = due {
+        t["due"] = Value::String(due.to_string());
+    }
+    t
+}
+
+/// Gespeicherte To-dos in Form bringen: nur Einträge mit Text, done nur bei echtem true, due nur bei gültigem Datum.
 pub fn clean_todos(raw: Option<&Value>) -> Vec<Value> {
     let Some(Value::Array(items)) = raw else { return Vec::new() };
     items
@@ -110,7 +125,8 @@ pub fn clean_todos(raw: Option<&Value>) -> Vec<Value> {
                 return None;
             }
             let done = field(t, "done").and_then(Value::as_bool).unwrap_or(false);
-            Some(json!({ "text": text, "done": done }))
+            let due = field(t, "due").filter(|d| is_deadline(Some(d))).and_then(Value::as_str);
+            Some(todo_json(text, done, due))
         })
         .collect()
 }
@@ -143,6 +159,7 @@ pub fn stored_meta(model: &Model, id: &str) -> Meta {
         notes: as_str(field_of(e, "notes")).unwrap_or("").to_string(),
         links: clean_links(field_of(e, "links")),
         todos: clean_todos(field_of(e, "todos")),
+        pinned: field_of(e, "pinned").and_then(Value::as_bool).unwrap_or(false),
         start: clean_start(field_of(e, "start")),
         updated_at: field_of(e, "updatedAt").cloned().unwrap_or(Value::Null),
         folder_id: as_str(field_of(e, "folderId")).map(String::from),
@@ -199,6 +216,25 @@ mod tests {
         assert_eq!(
             clean_todos(Some(&raw)),
             vec![json!({ "text": "Import-Aufgabe", "done": true }), json!({ "text": "done kaputt", "done": false })]
+        );
+    }
+
+    #[test]
+    fn todo_due_only_when_valid() {
+        let raw = json!([
+            { "text": "a", "due": "2026-12-31" },
+            { "text": "b", "due": "2026-02-30" },
+            { "text": "c", "due": null },
+            { "text": "d", "due": 5 },
+        ]);
+        assert_eq!(
+            clean_todos(Some(&raw)),
+            vec![
+                json!({ "text": "a", "done": false, "due": "2026-12-31" }),
+                json!({ "text": "b", "done": false }),
+                json!({ "text": "c", "done": false }),
+                json!({ "text": "d", "done": false }),
+            ]
         );
     }
 

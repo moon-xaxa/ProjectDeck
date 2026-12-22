@@ -302,12 +302,25 @@ impl Api {
                 if ulen(&text) > 300 {
                     return Err(bad("todo_too_long", "Ein To-do darf höchstens 300 Zeichen lang sein.").with("max", 300));
                 }
-                clean.push(json!({ "text": text, "done": done }));
+                let due = match field(t, "due") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::String(s)) if s.is_empty() => None,
+                    Some(d) if is_deadline(Some(d)) => d.as_str(),
+                    Some(_) => return Err(bad("todo_due_invalid", "Ungültiges Datum bei einem To-do. Erwartet: null oder JJJJ-MM-TT.")),
+                };
+                clean.push(meta::todo_json(&text, done, due));
             }
             if clean.len() > 200 {
                 return Err(bad("todos_too_many", "Höchstens 200 To-dos pro Projekt.").with("max", 200));
             }
             todos = clean;
+        }
+        let mut pinned = cur.pinned;
+        if has_key(&body, "pinned") {
+            pinned = match get("pinned") {
+                Value::Bool(b) => *b,
+                _ => return Err(bad("pinned_not_bool", "„pinned“ muss true oder false sein.")),
+            };
         }
         let mut start = cur.start.clone();
         if has_key(&body, "start") {
@@ -345,6 +358,7 @@ impl Api {
             notes,
             links,
             todos,
+            pinned,
             start,
             updated_at: Value::String(now_iso()),
             folder_id: platform::folder_id(&id).or(cur.folder_id),
@@ -842,8 +856,9 @@ impl Api {
                 .with("path", path.clone()));
         }
         // Nur bekannte Felder übernehmen; ungültige Werte ersetzt das Lesen später durch Standardwerte
-        const KNOWN: [&str; 11] = [
-            "category", "description", "status", "priority", "deadline", "notes", "links", "todos", "start", "updatedAt", "folderId",
+        const KNOWN: [&str; 12] = [
+            "category", "description", "status", "priority", "deadline", "notes", "links", "todos", "pinned", "start", "updatedAt",
+            "folderId",
         ];
         for (_, v) in model.projects.iter_mut() {
             let mut clean = Map::new();

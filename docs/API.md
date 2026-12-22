@@ -52,7 +52,8 @@ Alle Codes stehen in der [Tabelle am Ende](#fehlercodes).
 | `deadline` | Text \| null | `JJJJ-MM-TT` |
 | `notes` | Text | Notizen, höchstens 20 000 Zeichen |
 | `links` | Liste | `{ title, url }`, höchstens 30; `title` höchstens 200 Zeichen; `url` mit `http://`, `https://` oder `file:` |
-| `todos` | Liste | `{ text, done }` in gespeicherter Reihenfolge, höchstens 200; `text` 1–300 Zeichen ohne Zeilenumbruch, `done` true/false |
+| `todos` | Liste | `{ text, done, due? }` in gespeicherter Reihenfolge, höchstens 200; `text` 1–300 Zeichen ohne Zeilenumbruch, `done` true/false, `due` `JJJJ-MM-TT` (fehlt ohne Datum) |
+| `pinned` | bool | angepinnt: steht in der Übersicht vorne |
 | `start` | Objekt \| null | Startziel: `{ type: "file", value: "start.bat" }` (relativ zum Projektordner) oder `{ type: "url", value: "http://localhost:3000" }` |
 | `startExists` | bool | Startdatei vorhanden bzw. Webadresse gesetzt |
 | `lastModified` | Text \| null | Zeit der zuletzt geänderten Datei (UTC, ISO 8601) |
@@ -123,7 +124,7 @@ als umbenannt erkannt wurden.
 
 | Anfrage | Body | Antwort |
 |---|---|---|
-| `PUT /api/project` | `{ id, …Felder }`: nur die mitgeschickten Felder ändern sich (`category`, `description`, `status`, `priority`, `deadline`, `notes`, `links`, `todos`, `start`) | `200` Projekt |
+| `PUT /api/project` | `{ id, …Felder }`: nur die mitgeschickten Felder ändern sich (`category`, `description`, `status`, `priority`, `deadline`, `notes`, `links`, `todos`, `pinned`, `start`) | `200` Projekt |
 | `POST /api/projects` | `{ name, root?, oldData? }`: neuen Ordner im Scan-Ordner `root` anlegen (sonst im ersten) | `201` Projekt |
 | `POST /api/project/hide` | `{ id, hidden: true \| false }` | `200` Projekt |
 | `POST /api/project/delete` | `{ id }`: Ordner in den Papierkorb (nur `scan`-Projekte) | `{ ok, id }` |
@@ -362,6 +363,7 @@ Text = deutsche Übersetzung im Fenster; `{name}` steht für einen Wert aus `par
 | `start_url_invalid` | 400 | – | Startziel: Bitte eine Webadresse mit http:// oder https:// angeben. |
 | `start_url_stored_invalid` | 400 | – | Die gespeicherte Webadresse ist ungültig. |
 | `start_value_not_text` | 400 | – | Startziel: Der Wert muss Text sein. |
+| `todo_due_invalid` | 400 | – | Ungültiges Datum bei einem To-do. |
 | `todo_empty` | 400 | – | Ein To-do darf nicht leer sein. |
 | `todo_invalid` | 400 | – | Jedes To-do braucht einen Text und „done“ (true/false). |
 | `todo_too_long` | 400 | `max` | Ein To-do darf höchstens {max} Zeichen lang sein. |

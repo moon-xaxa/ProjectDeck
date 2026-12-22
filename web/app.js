@@ -13,9 +13,14 @@
   const CAT_ALL = '__alle';
   const CAT_NONE = '__ohne';
   const CAT_NEW = '__neu';
+  const CAT_TODAY = '__heute';   // Seite „Heute“ statt der Karten
   // Schlüssel stammen aus der Zeit vor der Umbenennung in ProjectDeck; bleiben, damit Einstellungen erhalten bleiben
   const LS_KEY = 'projektDashboard.view.v2';
   const LANG_KEY = 'projektDashboard.lang';   // 'auto', 'de' oder 'en'
+  const HOTKEY_KEY = 'projektDashboard.hotkey';   // '' = aus, sonst einer aus HOTKEYS
+  const HOTKEYS = ['Ctrl+Alt+P', 'Ctrl+Alt+O', 'Ctrl+Alt+Space', 'Ctrl+Shift+Space'];
+  const QUICK_MAX = 8;         // so viele Treffer zeigt der Schnellöffner
+  const SOON_DAYS = 7;         // „Demnächst“ auf der Seite „Heute“
   const URL_RE = /^(https?:\/\/\S+|file:[^\r\n\t]+)$/i;
   const MAX_LINKS = 30;
   const MAX_TODOS = 200;
@@ -41,6 +46,7 @@
     remove: ['M5 12h14'],
     todo: ['M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z', 'm8.5 12 2.5 2.5 4.5-5'],
     chevron: ['m9 6 6 6-6 6'],
+    pin: ['M9 4h6l-1 6 3 3v2H7v-2l3-3z', 'M12 15v5'],
   };
 
   // ------------------------------------------------------------ Betriebssystem
@@ -155,8 +161,10 @@
     todoOpen: new Set(),       // Karten mit aufgeklappter To-do-Liste (Projekt-IDs)
     todoDoneOpen: new Set(),   // Projekte mit aufgeklapptem Bereich „Erledigt“
     todoInput: {},             // angefangene Eingaben im Feld „Neue Aufgabe“ (überstehen das Neuzeichnen)
+    todoDue: {},               // schon gewähltes Datum dazu
     linkInput: {},             // angefangene Links je Projekt (überstehen das Schließen des Panels)
     undo: [],                  // rückgängig machbare Löschungen, neueste zuletzt
+    quick: null,               // offener Schnellöffner: { ids, at, hide }
     lastInput: 0,              // Zeitpunkt des letzten Tastendrucks (Update-Frage wartet, solange getippt wird)
   };
 
@@ -582,7 +590,7 @@
     for (const [id, fields] of state.unsaved) {
       if (fields.category) state.unsaved.set(id, { ...fields, category: apply(fields.category) });
     }
-    if (state.view.cat !== CAT_ALL && state.view.cat !== CAT_NONE) {
+    if (![CAT_ALL, CAT_NONE, CAT_TODAY].includes(state.view.cat)) {
       const n = apply(state.view.cat);
       state.view.cat = n || CAT_ALL;
       saveView();
@@ -637,7 +645,7 @@
       state.loadError = '';
       state.lastLoad = Date.now();
       const v = state.view.cat;
-      if (v !== CAT_ALL && v !== CAT_NONE && !categories().some((c) => c.name === v)) {
+      if (![CAT_ALL, CAT_NONE, CAT_TODAY].includes(v) && !categories().some((c) => c.name === v)) {
         state.view.cat = CAT_ALL;
         saveView();
       }
@@ -671,7 +679,7 @@
       if (!p || findProject(from)) continue;
       const old = before.find((x) => x.id === from);
       for (const set of [state.todoOpen, state.todoDoneOpen, state.rejected, state.lost]) if (set.delete(from)) set.add(to);
-      for (const map of [state.todoInput, state.linkInput]) {
+      for (const map of [state.todoInput, state.todoDue, state.linkInput]) {
         for (const pre of ['', 'panel|', 'card|']) {
           if (map[pre + from] !== undefined) { map[pre + to] = map[pre + from]; delete map[pre + from]; }
         }
@@ -754,7 +762,8 @@
       deadline: p.deadline || null,
       notes: p.notes || '',
       links: (p.links || []).map((l) => ({ title: l.title || '', url: l.url })),
-      todos: (p.todos || []).map((x) => ({ text: x.text, done: Boolean(x.done) })),
+      todos: (p.todos || []).map((x) => ({ text: x.text, done: Boolean(x.done), ...(x.due ? { due: x.due } : {}) })),
+      pinned: Boolean(p.pinned),
     };
   }
 
@@ -792,6 +801,7 @@
     const byCat = (a, b) => catIndex(a.category) - catIndex(b.category);
     // Erledigte Projekte stehen bei Deadline/Priorität hinten
     const byDone = (a, b) => (a.status === 'fertig') - (b.status === 'fertig');
+    const byPin = (a, b) => Boolean(b.pinned) - Boolean(a.pinned);
 
     const cmp = {
       deadline: (a, b) => byDone(a, b) || byDeadline(a, b) || byPrio(a, b) || byName(a, b),
@@ -801,7 +811,7 @@
       category: (a, b) => byCat(a, b) || byName(a, b),
     }[state.view.sort];
 
-    return items.sort((x, y) => (terms.length ? y.score - x.score : 0) || cmp(x.p, y.p)).map((x) => x.p);
+    return items.sort((x, y) => (terms.length ? y.score - x.score : 0) || byPin(x.p, y.p) || cmp(x.p, y.p)).map((x) => x.p);
   }
 
   // ------------------------------------------------------------ Rendern
@@ -827,12 +837,17 @@
     const terms = searchTerms();
     const base = baseFiltered(terms);
     renderSidebar(base);
+    const today = state.view.cat === CAT_TODAY;
+    document.body.dataset.view = today ? 'today' : 'cards';
 
-    const items = base.filter((x) => inCategory(x.p, state.view.cat));
+    const items = today ? [] : base.filter((x) => inCategory(x.p, state.view.cat));
     const list = sortList(items, terms);
     const grid = $('grid');
 
-    if (state.view.group) {
+    let rows = [];
+    if (today) {
+      rows = renderToday(terms);
+    } else if (state.view.group) {
       const groups = [];
       for (const c of categories()) groups.push({ name: c.name, color: c.color, items: list.filter((p) => p.category === c.name) });
       groups.push({ name: null, color: null, items: list.filter((p) => !p.category) });
@@ -861,13 +876,18 @@
       else empty.hidden = true;
     } else if (visibleTotal === 0) {
       showEmpty(t('empty.none'));
+    } else if (today) {
+      const filtered = state.view.search.trim() || state.view.status !== 'alle';
+      if (rows.length) empty.hidden = true;
+      else if (filtered) showEmpty(t('today.filter'), t('empty.reset'), () => resetFilters(CAT_TODAY));
+      else showEmpty(t('today.empty'));
     } else if (list.length === 0) {
       showEmpty(state.view.search.trim() ? t('empty.noMatch', { q: state.view.search.trim() }) : t('empty.filter'),
-        t('empty.reset'), resetFilters);
+        t('empty.reset'), () => resetFilters());
     } else {
       empty.hidden = true;
     }
-    $('resultCount').textContent = !state.loaded ? '' : list.length === visibleTotal
+    $('resultCount').textContent = !state.loaded ? '' : today ? t('today.count', { n: rows.length }) : list.length === visibleTotal
       ? t('count.projects', { n: list.length })
       : t('count.of', { n: list.length, total: visibleTotal });
 
@@ -907,8 +927,8 @@
     empty.hidden = false;
   }
 
-  function resetFilters() {
-    Object.assign(state.view, { search: '', status: 'alle', cat: CAT_ALL });
+  function resetFilters(cat = CAT_ALL) {
+    Object.assign(state.view, { search: '', status: 'alle', cat });
     $('search').value = '';
     saveView();
     render();
@@ -922,19 +942,22 @@
       if (p.category) counts.set(p.category, (counts.get(p.category) || 0) + 1);
       else none++;
     }
-    const entries = [{ key: CAT_ALL, label: t('side.all'), count: base.length, dot: 'dot dot-all' }];
+    const due = dueNow();
+    const entries = [{ key: CAT_TODAY, label: t('side.today'), count: due, dot: 'dot dot-today', title: t('side.todayTitle', { n: due }) },
+      { key: CAT_ALL, label: t('side.all'), count: base.length, dot: 'dot dot-all' }];
     for (const c of categories()) entries.push({ key: c.name, label: c.name, count: counts.get(c.name) || 0, color: c.color });
     entries.push({ key: CAT_NONE, label: t('cat.none'), count: none, dot: 'dot dot-none' });
 
     $('catList').replaceChildren(...entries.map((e) => {
       const b = el('button', 'cat-item');
+      if (e.key === CAT_TODAY && e.count) b.classList.add('is-due');
       b.type = 'button';
       b.dataset.cat = e.key;
       b.setAttribute('aria-current', String(state.view.cat === e.key));
       const dot = el('span', e.dot || 'dot');
       if (e.color) dot.style.setProperty('--c', e.color);
       b.append(dot, el('span', 'label', e.label), el('span', 'count', String(e.count)));
-      b.title = e.label;
+      b.title = e.title || e.label;
       return b;
     }));
 
@@ -968,7 +991,17 @@
     title.title = p.path;
     const badge = el('span', 'badge', statusLabel(p.status));
     badge.dataset.status = p.status;
-    head.append(title, badge);
+    const pin = el('button', 'icon-btn card-pin');
+    pin.type = 'button';
+    pin.dataset.id = p.id;
+    pin.dataset.act = 'pin';
+    pin.setAttribute('aria-pressed', String(Boolean(p.pinned)));
+    pin.setAttribute('aria-label', t('card.pinLabel', { n: p.name }));
+    pin.title = t(p.pinned ? 'card.unpin' : 'card.pin');
+    pin.appendChild(icon('pin'));
+    const right = el('div', 'card-head-right');
+    right.append(pin, badge);
+    head.append(title, right);
 
     // Kategorie & Kennzeichen
     const tags = el('div', 'tags');
@@ -1061,12 +1094,15 @@
   function todoCounts(p) {
     const list = p.todos || [];
     const done = list.filter((x) => x.done).length;
-    return { total: list.length, done, open: list.length - done };
+    const now = todayYMD();
+    const due = list.filter((x) => !x.done && x.due && x.due <= now).length;
+    return { total: list.length, done, open: list.length - done, due };
   }
 
   function todoSummary(p) {
     const c = todoCounts(p);
-    return c.total ? t('todo.summary', c) : t('todo.none');
+    if (!c.total) return t('todo.none');
+    return t('todo.summary', c) + (c.due ? ` · ${t('todo.dueCount', { n: c.due })}` : '');
   }
 
   // Auf der Karte: Zeile mit dem Stand, ein Klick klappt die Liste auf
@@ -1082,6 +1118,7 @@
     tg.title = t('todo.toggleTitle');
     if (!c.total) tg.classList.add('is-empty');
     if (c.open) tg.classList.add('has-open');
+    if (c.due) tg.classList.add('is-due');
     if (terms.length && (p.todos || []).some((x) => terms.some((term) => fold(x.text).includes(term)))) {
       tg.classList.add('has-match');
       tg.title = `${t('todo.toggleTitle')} – ${t('todo.searchHit')}`;
@@ -1142,11 +1179,20 @@
       const cur = findProject(id);
       if (!cur) return;
       if ((cur.todos || []).length >= MAX_TODOS) { toast(t('todo.max', { n: MAX_TODOS })); return; }
+      const due = state.todoDue[key];
       state.todoInput[key] = '';
+      delete state.todoDue[key];
       input.value = '';
-      setTodos(id, [...(cur.todos || []), { text: text.slice(0, MAX_TODO_LEN), done: false }]);
+      setTodos(id, [...(cur.todos || []), { text: text.slice(0, MAX_TODO_LEN), done: false, ...(due ? { due } : {}) }]);
     });
-    form.appendChild(input);
+    const holder = el('span', 'due-holder');
+    const showDue = () => holder.replaceChildren(dueField(state.todoDue[key] || null, {
+      label: t('todo.dueNew'),
+      clear: true,
+      onPick: (v) => { state.todoDue[key] = v; showDue(); input.focus(); },
+    }));
+    showDue();
+    form.append(input, holder);
     box.appendChild(form);
 
     // Erledigte, eingeklappt
@@ -1229,7 +1275,15 @@
     del.dataset.act = `todo-del-${i}`;
     del.appendChild(icon('close'));
     del.addEventListener('click', () => removeTodos(id, [at()]));
-    li.append(cb, text, del);
+    const due = dueField(item.due || null, {
+      label: t('todo.dueOf', { t: item.text }),
+      done: item.done,
+      clear: inPanel,
+      onPick: (v) => updateTodo(id, at(), { due: v || undefined }),
+    });
+    due.firstChild.dataset.id = id;
+    due.firstChild.dataset.act = `todo-due-${i}`;
+    li.append(cb, text, due, del);
     return li;
   }
 
@@ -1238,7 +1292,7 @@
     const list = (findProject(id) || {}).todos || [];
     let best = -1;
     list.forEach((x, k) => {
-      if (x.text === item.text && x.done === item.done && (best < 0 || Math.abs(k - i) < Math.abs(best - i))) best = k;
+      if (x.text === item.text && x.done === item.done && (x.due || '') === (item.due || '') && (best < 0 || Math.abs(k - i) < Math.abs(best - i))) best = k;
     });
     return best;
   }
@@ -1248,7 +1302,199 @@
   // Speichern ein.
   function commitPendingEdit() {
     const a = document.activeElement;
-    if (a && a.matches && a.matches('input.todo-text, #startFileInput, #startUrlInput, #catEditList input')) a.blur();
+    if (a && a.matches && a.matches('input.todo-text, .due.editing input, #startFileInput, #startUrlInput, #catEditList input')) a.blur();
+  }
+
+  // ------------------------------------------------------------ Datum eines To-dos
+  function todayYMD() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  // Kalender-Knopf, der auch das gewählte Datum zeigt. Das Datumsfeld selbst ist unsichtbar und öffnet nur die
+  // Auswahl; kann die WebView das nicht (showPicker), erscheint das Feld zum Eintippen.
+  function dueField(due, { label, onPick, clear = false, done = false }) {
+    const wrap = el('span', due ? 'due' : 'due is-empty');
+    const btn = el('button', 'due-btn');
+    btn.type = 'button';
+    btn.appendChild(icon('calendar'));
+    btn.setAttribute('aria-label', label);
+    btn.title = t('todo.dueAdd');
+    const info = due && deadlineInfo(due, done ? 'fertig' : '');
+    if (info) {
+      const text = info.text && info.diff <= SOON_DAYS ? info.text : info.date;
+      if (info.cls) wrap.classList.add(info.cls);
+      btn.appendChild(el('span', null, text));
+      btn.setAttribute('aria-label', `${label}: ${info.date}${info.text ? `, ${info.text}` : ''}`);
+      btn.title = info.date;
+    }
+    const input = el('input', 'due-input');
+    input.type = 'date';
+    input.value = due || '';
+    input.tabIndex = -1;
+    input.placeholder = t('todo.duePh');
+    input.setAttribute('aria-label', label);
+    const editing = () => wrap.classList.contains('editing');
+    const commit = () => {
+      const v = input.value.trim() || null;
+      if (v === due || (v && !parseYMD(v))) { wrap.classList.remove('editing'); input.value = due || ''; return; }
+      due = v;
+      onPick(v);
+    };
+    btn.addEventListener('click', () => {
+      try {
+        input.showPicker();
+      } catch {
+        wrap.classList.add('editing');
+        input.focus();
+      }
+    });
+    // Beim Eintippen ist das Datum zwischendurch schon gültig (Jahr 0002): dann erst beim Verlassen übernehmen
+    input.addEventListener('change', () => { if (!editing()) commit(); });
+    input.addEventListener('blur', () => { if (editing()) commit(); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && editing()) { e.preventDefault(); input.blur(); } });
+    wrap.append(btn, input);
+    if (due && clear) {
+      const x = el('button', 'icon-btn due-clear');
+      x.type = 'button';
+      x.title = t('todo.dueClear');
+      x.setAttribute('aria-label', t('todo.dueClear'));
+      x.appendChild(icon('close'));
+      x.addEventListener('click', () => onPick(null));
+      wrap.appendChild(x);
+    }
+    return wrap;
+  }
+
+  // ------------------------------------------------------------ Seite „Heute“
+  // Heute oder früher fällig, über alle Projekte (für die Zahl in der Seitenleiste)
+  function dueNow() {
+    const now = todayYMD();
+    let n = 0;
+    for (const p of state.projects) {
+      if (p.hidden || p.status === 'fertig') continue;
+      n += todoCounts(p).due;
+      if (p.deadline && p.deadline <= now) n++;
+    }
+    return n;
+  }
+
+  // Offene To-dos aller Projekte, dazu Deadlines von Projekten, die bald sind; das Dringendste zuerst.
+  // Statusfilter und Suche gelten auch hier, fertige Projekte erscheinen nur mit dem Filter „Fertig“.
+  function todayRows(terms) {
+    const rows = [];
+    const hit = (p, text) => {
+      const s = fold([text, p.name, p.category || ''].join('\n'));
+      return terms.every((term) => s.includes(term));
+    };
+    for (const { p } of baseFiltered([])) {
+      if (p.status === 'fertig' && state.view.status !== 'fertig') continue;
+      const d = p.status !== 'fertig' && deadlineInfo(p.deadline, p.status);
+      if (d && d.diff <= SOON_DAYS && hit(p, t('panel.deadline'))) rows.push({ p, due: p.deadline, diff: d.diff, i: -1 });
+      (p.todos || []).forEach((item, i) => {
+        if (item.done || !hit(p, item.text)) return;
+        const info = deadlineInfo(item.due, '');
+        rows.push({ p, item, i, due: item.due || null, diff: info ? info.diff : Infinity });
+      });
+    }
+    const far = '9999-99-99';
+    const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+    return rows.sort((a, b) => cmp(a.due || far, b.due || far)
+      || Boolean(b.p.pinned) - Boolean(a.p.pinned)
+      || PRIO_RANK[a.p.priority] - PRIO_RANK[b.p.priority]
+      || cmp(a.p.deadline || far, b.p.deadline || far)
+      || collator.compare(a.p.name, b.p.name) || a.i - b.i);
+  }
+
+  function renderToday(terms) {
+    const rows = todayRows(terms);
+    const parts = [
+      ['overdue', (d) => d < 0],
+      ['today', (d) => d === 0],
+      ['soon', (d) => d > 0 && d <= SOON_DAYS],
+      ['later', (d) => d > SOON_DAYS && d < Infinity],
+      ['none', (d) => d === Infinity],
+    ];
+    const wrap = el('div', 'today todo-zone');
+    for (const [key, fits] of parts) {
+      const list = rows.filter((r) => fits(r.diff));
+      if (!list.length) continue;
+      const sec = el('section', `today-group is-${key}`);
+      const h = el('h2', 'group-head');
+      h.append(el('span', null, t(`today.${key}`)), el('span', 'count', String(list.length)));
+      const ul = el('ul', 'today-list');
+      ul.append(...list.map((r) => todayItem(r, terms)));
+      sec.append(h, ul);
+      wrap.appendChild(sec);
+    }
+    $('grid').replaceChildren(wrap);
+    return rows;
+  }
+
+  function todayItem({ p, item, i, due }, terms) {
+    const id = p.id;
+    const li = el('li', item ? 'today-item todo-item' : 'today-item todo-item is-deadline');
+    const project = el('button', 'today-project');
+    project.type = 'button';
+    project.dataset.id = id;
+    project.dataset.act = 'open';
+    project.title = t('today.open', { n: p.name });
+    const dot = el('span', p.category ? 'dot' : 'dot dot-none');
+    if (p.category) dot.style.setProperty('--c', catColor(p.category) || '#a39a8e');
+    const name = el('span', 'label');
+    name.appendChild(highlight(p.name, terms));
+    project.append(dot, name);
+    project.addEventListener('click', () => openPanel(id, project));
+
+    if (!item) {
+      const info = deadlineInfo(due, p.status);
+      const chip = el('span', `due ${info.cls}`);
+      chip.title = info.date;
+      chip.appendChild(el('span', 'due-text', info.text));
+      const mark = el('span', 'today-mark');
+      mark.appendChild(icon('calendar'));
+      li.append(mark, el('span', 'todo-text', t('today.deadline')), chip, project);
+      return li;
+    }
+
+    const at = () => todoIndex(id, item, i);
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.id = `todo-cb-${++todoUid}`;
+    cb.dataset.id = id;
+    cb.dataset.act = `todo-check-${i}`;
+    cb.addEventListener('change', () => {
+      const pos = [...document.querySelectorAll('#grid .today-item input[type="checkbox"]')].indexOf(cb);
+      updateTodo(id, at(), { done: true });
+      undoToast(id, t('today.done', { t: item.text }), (now) => {
+        const k = todoIndex(now, { ...item, done: true }, i);
+        if (k >= 0) updateTodo(now, k, { done: false });
+      });
+      // Die Zeile ist weg: weiter mit der nächsten
+      const boxes = document.querySelectorAll('#grid .today-item input[type="checkbox"]');
+      if (boxes.length) boxes[Math.min(pos, boxes.length - 1)].focus({ preventScroll: true });
+    });
+    const text = el('label', 'todo-text');
+    text.htmlFor = cb.id;
+    text.appendChild(highlight(item.text, terms));
+    const field = dueField(item.due || null, {
+      label: t('todo.dueOf', { t: item.text }),
+      onPick: (v) => updateTodo(id, at(), { due: v || undefined }),
+    });
+    field.firstChild.dataset.id = id;
+    field.firstChild.dataset.act = `todo-due-${i}`;
+    li.append(cb, text, field, project);
+    return li;
+  }
+
+  // ------------------------------------------------------------ Anpinnen
+  function togglePin(id) {
+    const p = findProject(id);
+    if (!p) return;
+    p.pinned = !p.pinned;
+    if (state.current === id && state.draft) state.draft.pinned = p.pinned;
+    render();
+    queueSave(id, { pinned: p.pinned });
   }
 
   function updateTodo(id, i, change, keepPanel = false) {
@@ -1339,9 +1585,137 @@
     try {
       await api('POST', '/api/open', { id, target });
       if (['vscode', 'folder', 'start'].includes(target)) toast(t(`open.${target}`), 'info', 1800);
+      return true;
     } catch (e) {
       toast(e.message);
+      return false;
     }
+  }
+
+  // ------------------------------------------------------------ Schnellöffner (Strg+P, in der App auch von überall)
+  // hide: Das Fenster war versteckt, als das Tastenkürzel kam, und verschwindet danach wieder.
+  function openQuick(hide = false) {
+    const d = $('quickDialog');
+    if (d.open) { $('quickInput').select(); return; }
+    // Über einer laufenden Rückfrage oder Ersteinrichtung nichts Neues öffnen
+    if (document.querySelector('dialog[open]')) return;
+    state.quick = { ids: [], at: 0, hide };
+    $('quickInput').value = '';
+    renderQuick();
+    d.showModal();
+    $('quickInput').focus();
+    if (Date.now() - state.lastLoad > 10000) load(false, true).then(renderQuick);
+  }
+
+  function quickMatches() {
+    const terms = fold($('quickInput').value).split(/\s+/).filter(Boolean);
+    const found = [];
+    for (const p of state.projects) {
+      if (p.hidden || p.missing) continue;
+      let score = matchScore(p, terms);
+      if (score < 0) continue;
+      const name = fold(p.name);
+      if (terms.length && name.startsWith(terms[0])) score += 50;
+      found.push({ p, score });
+    }
+    const changedAt = (p) => Date.parse(p.lastModified) || 0;
+    found.sort((a, b) => b.score - a.score || Boolean(b.p.pinned) - Boolean(a.p.pinned)
+      || (a.p.status === 'fertig') - (b.p.status === 'fertig') || changedAt(b.p) - changedAt(a.p));
+    return { terms, list: found.slice(0, QUICK_MAX).map((x) => x.p) };
+  }
+
+  function renderQuick() {
+    if (!state.quick) return;
+    const { terms, list } = quickMatches();
+    const before = state.quick.ids[state.quick.at];
+    state.quick.ids = list.map((p) => p.id);
+    state.quick.at = Math.max(0, state.quick.ids.indexOf(before));
+    $('quickList').replaceChildren(...list.map((p, i) => {
+      const li = el('li', 'quick-item');
+      li.id = `quick-${i}`;
+      li.setAttribute('role', 'option');
+      const dot = el('span', p.category ? 'dot' : 'dot dot-none');
+      if (p.category) dot.style.setProperty('--c', catColor(p.category) || '#a39a8e');
+      const name = el('span', 'quick-name');
+      name.appendChild(highlight(p.name, terms));
+      li.append(dot, name, el('span', 'quick-desc', p.description || ''));
+      li.addEventListener('mousedown', (e) => e.preventDefault());    // Fokus bleibt im Eingabefeld
+      li.addEventListener('click', (e) => { state.quick.at = i; runQuick(e); });
+      return li;
+    }));
+    $('quickEmpty').hidden = list.length > 0;
+    markQuick();
+  }
+
+  function markQuick() {
+    const items = [...$('quickList').children];
+    items.forEach((li, i) => li.setAttribute('aria-selected', String(i === state.quick.at)));
+    const cur = items[state.quick.at];
+    if (cur) $('quickInput').setAttribute('aria-activedescendant', cur.id);
+    else $('quickInput').removeAttribute('aria-activedescendant');
+  }
+
+  // Enter: VS Code, mit Strg/⌘: Ordner, mit Umschalt: Details
+  async function runQuick(e) {
+    const { ids, at, hide } = state.quick;
+    const id = ids[at];
+    if (!id) return;
+    const details = e.shiftKey;
+    const target = e.ctrlKey || e.metaKey ? 'folder' : 'vscode';
+    state.quick.hide = false;            // sonst verschwindet das Fenster schon beim Schließen des Dialogs
+    $('quickDialog').close();
+    if (details) { openPanel(id); return; }
+    if (await openTarget(id, target) && hide) hideWindow();
+  }
+
+  function hideWindow() {
+    if (TAURI) TAURI.invoke('hide_window').catch(() => {});
+  }
+
+  // ------------------------------------------------------------ Tastenkürzel von überall (nur in der App)
+  function hotkeyPref() {
+    try {
+      const v = localStorage.getItem(HOTKEY_KEY);
+      return HOTKEYS.includes(v) ? v : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function hotkeyLabel(v) {
+    const names = PLATFORM === 'mac'
+      ? { Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Space: t('key.space') }
+      : { Ctrl: t('key.ctrl'), Alt: 'Alt', Shift: t('key.shift'), Space: t('key.space') };
+    return v.split('+').map((k) => names[k] || k).join(PLATFORM === 'mac' ? ' ' : '+');
+  }
+
+  // Meldet das Kürzel beim System an ('' = aus). Solange es an ist, läuft das Programm nach dem Schließen weiter.
+  function setHotkey(v) {
+    return TAURI.invoke('set_hotkey', { shortcut: v || null, open: t('tray.open'), quit: t('tray.quit') });
+  }
+
+  function renderHotkey() {
+    const v = hotkeyPref();
+    $('hotkeySelect').replaceChildren(option('', t('hotkey.off')), ...HOTKEYS.map((k) => option(k, hotkeyLabel(k))));
+    $('hotkeySelect').value = v;
+    $('quitApp').hidden = !v;
+  }
+
+  async function changeHotkey() {
+    const v = $('hotkeySelect').value;
+    $('hotkeyError').textContent = '';
+    try {
+      await setHotkey(v);
+      try { localStorage.setItem(HOTKEY_KEY, v); } catch { /* gilt dann bis zum Beenden */ }
+    } catch {
+      $('hotkeyError').textContent = t('hotkey.taken', { k: hotkeyLabel(v) });
+    }
+    renderHotkey();
+  }
+
+  function startHotkey() {
+    const v = hotkeyPref();
+    if (v) setHotkey(v).catch(() => toast(t('hotkey.taken', { k: hotkeyLabel(v) }), 'error', 8000));
   }
 
   // ------------------------------------------------------------ Detail-Panel
@@ -2356,6 +2730,7 @@
   }
 
   function renderSettings() {
+    renderHotkey();
     if (postponed(renderSettings)) return;
     const roots = state.settings.scanRoots || [];
     const unreachable = new Set(state.warnings.map((w) => w.path));
@@ -2592,6 +2967,27 @@
     });
     $('manageCats').addEventListener('click', openSettings);
 
+    // Schnellöffner
+    $('quickInput').addEventListener('input', () => { state.quick.at = 0; state.quick.ids = []; renderQuick(); });
+    $('quickInput').addEventListener('keydown', (e) => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      const n = state.quick ? state.quick.ids.length : 0;
+      if (step && n) {
+        e.preventDefault();
+        state.quick.at = (state.quick.at + step + n) % n;
+        markQuick();
+      } else if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        runQuick(e);
+      }
+    });
+    $('quickDialog').addEventListener('close', () => {
+      if (state.quick && state.quick.hide) hideWindow();
+      state.quick = null;
+    });
+    $('hotkeySelect').addEventListener('change', changeHotkey);
+    $('quitApp').addEventListener('click', () => TAURI.invoke('quit_app').catch((e) => toast(String(e))));
+
     $('exportBtn').addEventListener('click', exportData);
     // Den Datenordner öffnen kann nur die App
     for (const n of document.querySelectorAll('[data-app-only]')) n.hidden = !TAURI;
@@ -2625,6 +3021,7 @@
       render();
       renderSettings();
       renderOrphans();
+      if (TAURI && hotkeyPref()) setHotkey(hotkeyPref()).catch(() => {});     // Texte im Symbol-Menü
       if (state.current) { updatePanelMeta(); renderCatSel(); renderSegments(); renderDeadlineHint(); renderNotesCount(); renderLinks(); }
       if ($('welcomeDialog').open) renderWelcome();
     });
@@ -2702,6 +3099,7 @@
         const { id, act } = btn.dataset;
         if (act === 'relocate') openRelocate(id);
         else if (act === 'remove') confirmRemove(id);
+        else if (act === 'pin') togglePin(id);
         else openTarget(id, act);
         return;
       }
@@ -2806,6 +3204,12 @@
 
     document.addEventListener('keydown', () => { state.lastInput = Date.now(); }, true);
     document.addEventListener('keydown', (e) => {
+      // Strg+P: Schnellöffner (sonst käme der Druckdialog der WebView)
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        openQuick();
+        return;
+      }
       // Offene Dialoge regeln Esc und Tab selbst
       if (document.querySelector('dialog[open]')) return;
       // Strg+Z holt zuletzt Gelöschtes zurück; in Textfeldern bleibt es beim normalen Rückgängig. Ausnahme: leere
@@ -2854,6 +3258,8 @@
     // Erst wenn das Zuhören steht, meldet sich die Oberfläche an (close_guard); sonst schließt das Fenster sofort.
     if (TAURI && window.__TAURI__.event) {
       window.__TAURI__.event.listen('projectdeck://close-requested', closeWindow).then(() => TAURI.invoke('close_guard')).catch(() => {});
+      window.__TAURI__.event.listen('projectdeck://quick-open', (e) => openQuick(Boolean(e.payload && e.payload.hidden)))
+        .then(startHotkey).catch(() => {});
     }
 
     // Speichern nicht verlieren, wenn das Fenster geschlossen wird (Browser; in der App siehe oben)
@@ -2900,6 +3306,7 @@
     // Läuft gerade eine bestätigte Aktion (z. B. ein Update), ist kein Platz für eine Frage
     if ((done && !names.length) || state.confirmBusy) { close().catch(() => {}); return; }
     if ($('confirmDialog').open) $('confirmDialog').close();
+    TAURI.invoke('show_window').catch(() => {});     // beim Beenden aus dem Symbol-Menü kann es versteckt sein
     confirmAction({
       title: t('close.title'),
       text: names.length ? t('close.text', { names: names.join(', ') }) : t('close.textBusy'),
@@ -2916,7 +3323,9 @@
   async function checkForUpdate() {
     let info;
     try { info = await TAURI.invoke('update_check'); } catch { return; }
-    if (info) offerUpdate(info);
+    if (!info || info.version === state.offered) return;
+    state.offered = info.version;
+    offerUpdate(info);
   }
 
   // Nicht mitten in einer Eingabe oder über einem offenen Dialog fragen
@@ -2947,5 +3356,8 @@
   render();
   load(false, true);
   startHeartbeat();
-  if (TAURI) setTimeout(checkForUpdate, 5000);
+  if (TAURI) {
+    setTimeout(checkForUpdate, 5000);
+    setInterval(checkForUpdate, DAY);      // läuft das Programm im Hintergrund weiter, sonst nie
+  }
 })();

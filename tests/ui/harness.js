@@ -46,7 +46,7 @@ function createBackend(options) {
       const wait = b.delay(key, args.body);
       // Antwort entsteht vor der Wartezeit, wie bei einem langsamen Lesen im Backend
       let result = null;
-      const error = b.fail(key, args.body);
+      const error = b.fail(key, args.body, args);
       if (!error && command === 'api') {
         try {
           if (key === 'POST /api/open-data') result = { ok: true };

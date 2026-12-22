@@ -38,11 +38,11 @@
       missing: ['Musik-Projekt', 'Liegt auf dem USB-Stick'],
       orphan: ['Blog-Entwurf', 'Ordner wurde gelöscht, die Notizen sind noch da', 'Themenliste für die ersten Beiträge'],
       link: 'Entwurf',
-      // To-dos je Projekt (Index wie oben): [Text, erledigt]
+      // To-dos je Projekt (Index wie oben): [Text, erledigt, fällig in Tagen]
       todos: {
-        0: [['Radar-Karte einbauen', false], ['Icons für die Nacht zeichnen', false], ['Standort automatisch erkennen', true], ['Einstellungen speichern', true]],
-        1: [['Kapitel 3 überarbeiten', false], ['Literaturliste ergänzen', false], ['Messungen wiederholen', false], ['Gliederung mit Betreuer klären', true]],
-        3: [['Steuersatz prüfen', false]],
+        0: [['Radar-Karte einbauen', false, 3], ['Icons für die Nacht zeichnen', false], ['Standort automatisch erkennen', true], ['Einstellungen speichern', true]],
+        1: [['Kapitel 3 überarbeiten', false, 0], ['Literaturliste ergänzen', false, 14], ['Messungen wiederholen', false], ['Gliederung mit Betreuer klären', true]],
+        3: [['Steuersatz prüfen', false, -2]],
         6: [['Blatt 12 abgeben', true]],
       },
     },
@@ -65,9 +65,9 @@
       orphan: ['Blog draft', 'Folder was deleted, the notes are still here', 'Topics for the first posts'],
       link: 'Draft',
       todos: {
-        0: [['Add a radar map', false], ['Draw night icons', false], ['Detect location automatically', true], ['Save settings', true]],
-        1: [['Rework chapter 3', false], ['Add sources', false], ['Repeat measurements', false], ['Agree on outline with supervisor', true]],
-        3: [['Check the tax rate', false]],
+        0: [['Add a radar map', false, 3], ['Draw night icons', false], ['Detect location automatically', true], ['Save settings', true]],
+        1: [['Rework chapter 3', false, 0], ['Add sources', false, 14], ['Repeat measurements', false], ['Agree on outline with supervisor', true]],
+        3: [['Check the tax rate', false, -2]],
         6: [['Hand in sheet 12', true]],
       },
     },
@@ -85,7 +85,11 @@
     const join = (a, b) => a + sep + b;
     const now = Date.now();
     const iso = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
-    const day = (n) => { const d = new Date(now + n * 86400000); return d.toISOString().slice(0, 10); };
+    const day = (n) => {       // Ortszeit, sonst stimmt „heute“ kurz nach Mitternacht nicht
+      const d = new Date(now);
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
     const same = (a, b) => (os === 'linux' ? a === b : String(a).toLowerCase() === String(b).toLowerCase());
 
     const settings = {
@@ -103,7 +107,7 @@
         id: path, name, path, source, missing: false, hidden: false, isDashboard: false,
         category: null, description: '', start: null, startExists: false,
         lastModified: iso(now - 3600000), lastModifiedFile: null, lastModifiedPartial: false, lastModifiedPending: false,
-        status: 'idee', priority: 'mittel', deadline: null, notes: '', links: [], todos: [], files: ['start.bat', 'README.md'],
+        status: 'idee', priority: 'mittel', deadline: null, notes: '', links: [], todos: [], pinned: false, files: ['start.bat', 'README.md'],
         ...extra,
       };
     }
@@ -123,7 +127,8 @@
     projects[1].links = [{ title: L.link, url: 'https://example.com/' }];
     projects[2].start = { type: 'url', value: 'http://localhost:3000' };
     projects[2].startExists = true;
-    for (const [i, list] of Object.entries(L.todos)) projects[i].todos = list.map(([text, done]) => ({ text, done }));
+    for (const [i, list] of Object.entries(L.todos)) projects[i].todos = list.map(([text, done, due]) => ({ text, done, ...(due === undefined ? {} : { due: day(due) }) }));
+    projects[1].pinned = true;
     const hidden = project(L.hidden[0], root, 'scan', { description: L.hidden[1], hidden: true, lastModified: iso(now - 400 * 86400000), lastModifiedFile: 'main.c' });
     settings.hiddenPaths.push(hidden.path);
     projects.push(hidden);
@@ -160,8 +165,10 @@
         if (!Array.isArray(b.todos)) throw new DemoError(400, 'todos_not_list');
         if (b.todos.length > 200) throw new DemoError(400, 'todos_too_many', { max: 200 });
         if (b.todos.some((x) => !x || typeof x.text !== 'string' || !x.text.trim())) throw new DemoError(400, 'todo_empty');
+        if (b.todos.some((x) => x.due && !/^\d{4}-\d{2}-\d{2}$/.test(x.due))) throw new DemoError(400, 'todo_due_invalid');
       }
-      for (const k of ['status', 'priority', 'notes', 'description', 'links', 'todos']) if (k in b) p[k] = b[k];
+      if ('pinned' in b && typeof b.pinned !== 'boolean') throw new DemoError(400, 'pinned_not_bool');
+      for (const k of ['status', 'priority', 'notes', 'description', 'links', 'todos', 'pinned']) if (k in b) p[k] = b[k];
       if ('deadline' in b) p.deadline = b.deadline || null;
       if ('category' in b) p.category = b.category ? findCat(b.category).name : null;
       if ('start' in b && b.start) {
@@ -318,7 +325,7 @@
           app: 'projectdeck', exportedAt: now2(),
           data: { version: 2, settings: { scanRoots: settings.scanRoots, manualPaths: settings.manualPaths, hiddenPaths: settings.hiddenPaths, categories: settings.categories },
             projects: Object.fromEntries(projects.map((p) => [p.id, { category: p.category, description: p.description, status: p.status, priority: p.priority,
-              deadline: p.deadline, notes: p.notes, links: p.links, todos: p.todos, start: p.start }])) },
+              deadline: p.deadline, notes: p.notes, links: p.links, todos: p.todos, pinned: p.pinned, start: p.start }])) },
         };
         case 'POST /api/open':
         case 'POST /api/open-data':

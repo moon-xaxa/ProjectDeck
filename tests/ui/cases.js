@@ -360,3 +360,215 @@ test('beim Tippen werden die Karten erst nach einer Pause neu gezeichnet', async
   check(before.isConnected, 'Karte beim Tippen unverändert');
   await page.until(() => page.card('Haushaltsbuch').querySelector('.card-desc').textContent === 'Neue Beschreibung', 'Karte aktualisiert', 500);
 });
+
+// ------------------------------------------------------------ Datum eines To-dos
+
+const ymd = (page, days) => {
+  const d = new page.win.Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+// Datum wählen wie über die Auswahl des Browsers
+const pick = (page, field, value) => {
+  const input = field.querySelector('.due-input');
+  input.value = value;
+  input.dispatchEvent(new page.win.Event('change', { bubbles: true }));
+};
+const todosOf = (backend) => backend.saved.at(-1).todos;
+
+test('To-do bekommt ein Datum, die Karte zeigt es, entfernen geht auch', async (page, backend) => {
+  await page.open('Wetter-App');
+  const row = () => page.$$('#todoPanel .todo-item')[1];
+  pick(page, row().querySelector('.due'), ymd(page, 0));
+  await page.until(() => backend.saved.length, 'gespeichert');
+  same(todosOf(backend)[1], { text: 'Icons für die Nacht zeichnen', done: false, due: ymd(page, 0) }, 'gespeichertes To-do');
+  same(todosOf(backend)[0].due, ymd(page, 3), 'anderes Datum unverändert');
+  same(row().querySelector('.due-btn').textContent, 'heute', 'Anzeige');
+  check(page.card('Wetter-App').querySelector('.todo-sum').textContent.includes('1 fällig'), 'Karte nennt Fälliges');
+  await page.click(row().querySelector('.due-clear'));
+  await page.until(() => backend.saved.length === 2, 'Entfernen gespeichert');
+  check(!todosOf(backend)[1].due, 'Datum weg');
+});
+
+test('neue Aufgabe mit Datum; Speichern anderer Felder behält Datum', async (page, backend) => {
+  await page.open('Haushaltsbuch');
+  page.type('#todoPanel [data-act="todo-new"]', 'Belege sortieren');
+  pick(page, page.$('#todoPanel .todo-new .due'), ymd(page, 1));
+  same(page.$('#todoPanel [data-act="todo-new"]').value, 'Belege sortieren', 'Text bleibt beim Wählen');
+  page.$('#todoPanel .todo-new').requestSubmit();
+  await page.until(() => backend.saved.length, 'gespeichert');
+  same(todosOf(backend), [{ text: 'Belege sortieren', done: false, due: ymd(page, 1) }], 'To-do mit Datum');
+  check(page.$('#todoPanel .todo-new .due').classList.contains('is-empty'), 'Datum für die nächste Aufgabe wieder leer');
+  page.type('#notes', 'x');
+  await page.until(() => backend.saved.length === 2, 'Notiz gespeichert');
+  same(todosOf(backend)[0].due, ymd(page, 1), 'Datum noch da');
+});
+
+test('Datum eintippen, wenn die WebView keine Auswahl öffnen kann', async (page, backend) => {
+  page.win.HTMLInputElement.prototype.showPicker = undefined;
+  await page.open('Haushaltsbuch');
+  page.type('#todoPanel [data-act="todo-new"]', 'A');
+  page.$('#todoPanel .todo-new').requestSubmit();
+  await page.until(() => backend.saved.length === 1, 'angelegt');
+  await page.click('#todoPanel .todo-item .due-btn');
+  const field = page.$('#todoPanel .todo-item .due');
+  check(field.classList.contains('editing'), 'Feld sichtbar');
+  pick(page, field, '0002-12-31');
+  await sleep(50);
+  same(backend.saved.length, 1, 'halb getipptes Jahr noch nicht gespeichert');
+  pick(page, field, '2027-12-31');
+  backend.closeWindow();
+  await page.until(() => backend.count('close_ready'), 'Fenster zu');
+  same(todosOf(backend)[0].due, '2027-12-31', 'vor dem Schließen gespeichert');
+});
+
+// ------------------------------------------------------------ Seite „Heute“
+
+const openToday = (page) => page.click('.cat-item[data-cat="__heute"]');
+const todayTexts = (page, group) => page.$$(`.today-group.is-${group} .todo-text`).map((x) => x.textContent);
+
+test('„Heute“ sammelt offene To-dos aller Projekte nach Dringlichkeit', async (page) => {
+  same(page.$('.cat-item[data-cat="__heute"] .count').textContent, '3', 'fällig: 2 To-dos und 1 Deadline');
+  await openToday(page);
+  same(todayTexts(page, 'overdue'), ['Steuersatz prüfen', 'Deadline des Projekts'], 'überfällig');
+  same(todayTexts(page, 'today'), ['Kapitel 3 überarbeiten'], 'heute');
+  same(todayTexts(page, 'soon'), ['Deadline des Projekts', 'Radar-Karte einbauen', 'Deadline des Projekts'], 'bald');
+  same(todayTexts(page, 'later'), ['Literaturliste ergänzen'], 'später');
+  same(todayTexts(page, 'none'), ['Messungen wiederholen', 'Icons für die Nacht zeichnen'], 'ohne Datum');
+  same(page.$('#resultCount').textContent, '9 Einträge', 'Anzahl');
+  check(!page.$('#grid .card'), 'keine Karten');
+});
+
+test('„Heute“: abhaken speichert, Rückgängig holt zurück', async (page, backend) => {
+  await openToday(page);
+  await page.click('.today-group.is-today input[type="checkbox"]');
+  await page.until(() => backend.saved.length, 'gespeichert');
+  same([todosOf(backend)[0].done, todosOf(backend)[0].due], [true, ymd(page, 0)], 'erledigt, Datum bleibt');
+  same(todayTexts(page, 'today'), [], 'Zeile weg');
+  same(page.doc.activeElement.type, 'checkbox', 'Fokus auf der nächsten Zeile');
+  await page.click(page.$('.toast.has-action .btn'));
+  await page.until(() => backend.saved.length === 2, 'zurückgeholt');
+  same(todayTexts(page, 'today'), ['Kapitel 3 überarbeiten'], 'Zeile wieder da');
+});
+
+test('„Heute“: Suche, Filter, Projekt öffnen, Wahl bleibt nach dem Neuladen', async (page, backend) => {
+  await openToday(page);
+  page.type('#search', 'radar');
+  await page.until(() => page.$$('.today-item').length === 1, 'gefiltert');
+  page.type('#search', 'gibtsnicht');
+  await page.until(() => !page.$('#empty').hidden, 'Hinweis');
+  await page.click(page.$('#empty button'));
+  same(page.$$('.today-item').length, 9, 'Zurücksetzen bleibt auf „Heute“');
+  await page.click('.chip[data-status="pausiert"]');
+  same(page.$$('.today-item').length, 0, 'Statusfilter gilt');
+  await page.click('.chip[data-status="alle"]');
+  const n = backend.count(LIST);
+  await page.click('#refresh');
+  await page.until(() => backend.count(LIST) > n, 'neu geladen');
+  await sleep(50);
+  same(page.$$('.today-item').length, 9, 'noch auf „Heute“');
+  await page.click(page.$('.today-group.is-today .today-project'));
+  await page.until(() => page.$('#panel.open'), 'Panel offen');
+  same(page.$('#panelTitle').textContent, 'Bachelorarbeit', 'richtiges Projekt');
+});
+
+// ------------------------------------------------------------ Anpinnen
+
+const names = (page) => page.$$('#grid .card-title').map((x) => x.textContent);
+
+test('angepinnte Projekte stehen immer vorne', async (page, backend) => {
+  same(names(page)[0], 'Bachelorarbeit', 'angepinnt in der Demo');
+  await page.click(page.card('Rezeptsammlung').querySelector('.card-pin'));
+  await page.until(() => backend.saved.length, 'gespeichert');
+  same([backend.saved[0].pinned, Object.keys(backend.saved[0]).length], [true, 2], 'nur diese Angabe');
+  same(names(page).slice(0, 2), ['Bachelorarbeit', 'Rezeptsammlung'], 'beide vorne');
+  check(!page.$('#panel.open'), 'Klick öffnet das Projekt nicht');
+  await page.open('Rezeptsammlung');
+  page.type('#notes', 'neu');
+  await page.until(() => backend.saved.length === 2, 'Notiz gespeichert');
+  same(backend.saved[1].pinned, true, 'bleibt beim Bearbeiten angepinnt');
+  await page.click('#panelClose');
+  await page.click(page.card('Bachelorarbeit').querySelector('.card-pin'));
+  same(names(page)[0], 'Rezeptsammlung', 'gelöst');
+});
+
+// ------------------------------------------------------------ Schnellöffner
+
+const OPEN = 'POST /api/open';
+const ctrl = (page, key, more = {}) => page.doc.activeElement.dispatchEvent(
+  new page.win.KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true, ...more }));
+const quickNames = (page) => page.$$('.quick-name').map((x) => x.textContent);
+// Öffnen klappt in der Demo nicht; hier zählt nur, was die Oberfläche verlangt
+const opened = (backend) => {
+  const list = [];
+  backend.send = (key, body) => { if (key === OPEN) list.push(body); return body; };
+  return list;
+};
+
+test('Strg+P öffnet den Schnellöffner: tippen, Pfeile, Enter', async (page, backend) => {
+  const list = opened(backend);
+  ctrl(page, 'p');
+  check(page.dialog('quickDialog'), 'offen');
+  same(quickNames(page)[0], 'Bachelorarbeit', 'Angepinntes zuerst');
+  check(!quickNames(page).includes('Musik-Projekt'), 'fehlende Ordner nicht dabei');
+  page.type('#quickInput', 'kuche');
+  same(quickNames(page), [], 'kein Treffer');
+  check(!page.$('#quickEmpty').hidden, 'Hinweis');
+  page.type('#quickInput', 'wett');
+  same(quickNames(page)[0], 'Wetter-App', 'Treffer im Namen zuerst');
+  page.key('Enter');
+  await page.until(() => list.length, 'geöffnet');
+  same([list[0].target, list[0].id.endsWith('Wetter-App')], ['vscode', true], 'VS Code');
+  check(!page.dialog('quickDialog'), 'Dialog zu');
+  ctrl(page, 'p');
+  const second = quickNames(page)[1];
+  page.key('ArrowDown');
+  ctrl(page, 'Enter');
+  await page.until(() => list.length === 2, 'geöffnet');
+  same([list[1].target, list[1].id.endsWith(second)], ['folder', true], 'Ordner des zweiten Eintrags');
+  ctrl(page, 'p');
+  ctrl(page, 'Enter', { ctrlKey: false, shiftKey: true });
+  await page.until(() => page.$('#panel.open'), 'Details');
+});
+
+test('Tastenkürzel von überall: verstecktes Fenster verschwindet nach dem Öffnen wieder', async (page, backend) => {
+  const show = (hidden) => backend.listeners['projectdeck://quick-open']({ payload: { hidden } });
+  show(true);
+  check(page.dialog('quickDialog'), 'offen');
+  page.$('#quickDialog').close();
+  await page.until(() => backend.count('hide_window') === 1, 'nach Abbrechen versteckt');
+  show(false);
+  page.$('#quickDialog').close();
+  await sleep(50);
+  same(backend.count('hide_window'), 1, 'sichtbares Fenster bleibt');
+  show(true);
+  ctrl(page, 'Enter', { ctrlKey: false, shiftKey: true });
+  await page.until(() => page.$('#panel.open'), 'Details');
+  await sleep(50);
+  same(backend.count('hide_window'), 1, 'für Details bleibt es offen');
+  show(true);
+  page.key('Enter');
+  await page.until(() => page.toasts().length, 'Fehlermeldung (Demo kann nichts öffnen)');
+  same(backend.count('hide_window'), 1, 'bei einem Fehler bleibt es offen');
+});
+
+test('Tastenkürzel einschalten, belegtes ablehnen, ausschalten', async (page, backend) => {
+  const asked = [];
+  backend.fail = (key, body, args) => {
+    if (key !== 'set_hotkey') return null;
+    asked.push(args.shortcut);
+    return args.shortcut === 'Ctrl+Alt+O' ? 'belegt' : null;
+  };
+  const pickKey = (v) => { page.$('#hotkeySelect').value = v; page.$('#hotkeySelect').dispatchEvent(new page.win.Event('change')); };
+  await page.click('#openSettings');
+  same([page.$('#hotkeySelect').value, page.$('#quitApp').hidden], ['', true], 'am Anfang aus');
+  pickKey('Ctrl+Alt+P');
+  await page.until(() => !page.$('#quitApp').hidden, 'an');
+  same(page.win.localStorage.getItem('projektDashboard.hotkey'), 'Ctrl+Alt+P', 'gemerkt');
+  pickKey('Ctrl+Alt+O');
+  await page.until(() => page.$('#hotkeyError').textContent.includes('Alt+O'), 'Meldung');
+  same(page.$('#hotkeySelect').value, 'Ctrl+Alt+P', 'das alte gilt weiter');
+  pickKey('');
+  await page.until(() => page.$('#quitApp').hidden, 'aus');
+  same(asked, ['Ctrl+Alt+P', 'Ctrl+Alt+O', null], 'Aufrufe');
+});

@@ -15,12 +15,13 @@
 // jedes laufende ProjectDeck (auch ein installiertes). Daher nur in der CI oder mit PD_E2E_ALLOW_DATA_RESET=1.
 // Das Programm wird unter CARGO_TARGET_DIR (sonst app/target) gesucht oder über PD_APP angegeben.
 //
-// Ablauf (fünf Starts der App):
+// Ablauf (sechs Starts der App):
 //   1. Ersteinrichtung: ohne dashboard.json erscheint der Begrüßungsdialog, "Überspringen" speichert.
 //   2. Hauptablauf: Karten aus dem Scan-Ordner, neues Projekt anlegen, Beschreibung/Status/To-do ändern.
 //   3. Speichern beim Schließen: Eingabe und sofort danach das Fenster schließen (wie Klick auf das X).
 //   4. Speichern beim Schließen, während im Text eines To-dos getippt wird.
 //   5. Schließen ohne offene Änderungen: Fenster geht sofort zu, dashboard.json bleibt unverändert.
+//   6. Tastenkürzel von überall: Das Programm läuft nach dem Schließen weiter, das Kürzel holt es zurück, Beenden beendet.
 // Nach jedem Start: keine Fehlermeldung (Toast), keine Fehler in der Konsole.
 
 import assert from 'node:assert/strict';
@@ -327,6 +328,14 @@ function startCloser() {
   });
 }
 
+/** Drückt Strg+Alt+P auf Systemebene (nicht über WebDriver, das ginge nur im Fenster). */
+function pressHotkey() {
+  const r = WIN
+    ? spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(HERE, 'press-hotkey.ps1')], { encoding: 'utf8' })
+    : spawnSync('python3', [path.join(HERE, 'press-hotkey.py')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, `Tastenkürzel nicht gedrückt: ${r.stderr}`);
+}
+
 async function main() {
   log(`App:          ${APP}`);
   log(`Datenordner:  ${DATA_DIR}`);
@@ -484,6 +493,38 @@ async function main() {
       log(`    App beendet nach ${exitMs} ms`);
       assert.ok(exitMs < 2500, `Schließen dauerte ${exitMs} ms`);
       assert.equal(fs.readFileSync(DATA_FILE, 'utf8'), before, 'dashboard.json wurde beim Schließen ohne Änderungen verändert');
+    });
+  });
+
+  // 6. Tastenkürzel von überall und Weiterlaufen im Hintergrund
+  await session('Tastenkürzel und Hintergrund', async (driver) => {
+    await step('In den Einstellungen einschalten', async () => {
+      await waitCards(driver, [...PROJECTS, NEW_NAME]);
+      await click(driver, '#openSettings');
+      await waitDialog(driver, 'settingsDialog', true);
+      await driver.executeScript(`const s = document.getElementById('hotkeySelect');
+        s.value = 'Ctrl+Alt+P'; s.dispatchEvent(new Event('change'));`);
+      await driver.wait(async () => driver.executeScript('return !document.getElementById("quitApp").hidden'), 10000, 'Kürzel nicht eingerichtet');
+      assert.equal(await driver.executeScript('return document.getElementById("hotkeyError").textContent'), '');
+      await driver.executeScript('document.getElementById("settingsDialog").close()');
+    });
+    await step('Fenster schließen: Programm läuft weiter', async () => {
+      const closer = await startCloser();
+      closer.go();
+      const res = await withTimeout(closer.exited, 10000, 'Schließ-Helfer');
+      assert.ok(res.out.includes('closed'), `Schließen fehlgeschlagen: ${res.out.trim()}`);
+      assert.equal(await waitAppGone(4000), false, 'App hat sich beendet');
+    });
+    await step('Strg+Alt+P holt das Fenster mit dem Schnellöffner zurück', async () => {
+      pressHotkey();
+      await waitDialog(driver, 'quickDialog', true, 10000);
+      const names = await driver.executeScript('return [...document.querySelectorAll(".quick-name")].map((x) => x.textContent)');
+      assert.deepEqual([...names].sort(), [...PROJECTS, NEW_NAME].sort());
+    });
+    await step('Keine Fehlermeldung, keine Konsolenfehler', () => expectClean(driver));
+    await step('„ProjectDeck beenden“ beendet', async () => {
+      await driver.executeScript('localStorage.removeItem("projektDashboard.hotkey"); setTimeout(() => document.getElementById("quitApp").click(), 200)');
+      assert.ok(await waitAppGone(15000), 'App läuft nach dem Beenden weiter');
     });
   });
 

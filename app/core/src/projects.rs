@@ -341,6 +341,7 @@ impl Api {
             "notes": m.notes,
             "links": m.links,
             "todos": m.todos,
+            "pinned": m.pinned,
         })
     }
 }
