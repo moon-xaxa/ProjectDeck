@@ -75,9 +75,6 @@ jobs:
       - name: Clippy (Programm und Backend)
         working-directory: app
         run: cargo clippy --workspace --all-targets --features projectdeck-core/dev-server -- -D warnings
-      - name: TEMP Lock-Datei
-        if: always() && runner.os == 'Linux'
-        run: git diff app/Cargo.lock
       - name: Rust-Tests (Backend und Schnittstelle, auf jedem System)
         working-directory: app
         run: cargo test -p projectdeck-core
