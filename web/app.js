@@ -22,6 +22,10 @@
   const MAX_TODO_LEN = 300;
   const MAX_DESC = 200;
   const SAVE_DELAY = 600;
+  const RETRY_DELAY = 5000;    // nach einem Speicherfehler erneut versuchen, dann immer seltener
+  const RETRY_MAX = 60000;
+  const CLOSE_WAIT = 10000;    // so lange wartet das Fenster beim Schließen auf das Speichern, danach Rückfrage
+  const TYPE_DELAY = 200;      // Karten beim Tippen erst nach dieser Pause neu zeichnen
   const UNDO_TIME = 8000;      // so lange lässt sich ein gelöschtes To-do oder ein Link zurückholen
   const DAY = 86400000;
 
@@ -133,7 +137,17 @@
     draft: null,        // bearbeitete Metadaten (ohne Startziel)
     startType: 'none',  // Auswahl im Panel
     saveTimer: null,
-    saveChain: Promise.resolve(),
+    saveChain: Promise.resolve(),   // alle Änderungen laufen hier nacheinander, siehe enqueue()
+    unsaved: new Map(),        // Projekt-ID -> Felder, die noch nicht gespeichert sind (überstehen Fehler und Neuladen)
+    rejected: new Set(),       // Projekte, deren letzte Änderung abgelehnt wurde (z. B. ungültiger Wert)
+    lost: new Set(),           // Projekte mit ungespeicherten Änderungen, die nicht mehr in der Liste sind
+    retryTimer: null,
+    retryDelay: RETRY_DELAY,
+    saveTrouble: false,        // Speichern klappt gerade nicht (Meldung ist schon da)
+    loadSeq: 0,
+    loading: Promise.resolve(),
+    confirmBusy: false,        // bestätigte Aktion läuft, Dialog bleibt so lange offen
+    orphans: null,             // Angaben ohne Ordner (Einstellungen)
     lastFocus: null,
     lastLoad: 0,
     confirmAction: null,
@@ -206,12 +220,30 @@
   // Demo-Modus (web/demo.js): erfundene Projekte, alles bleibt im Browser
   const DEMO = (!TAURI && window.DashboardDemo) ? window.DashboardDemo.create(resolveLang(langPref())) : null;
 
+  // e.code: Code vom Backend bzw. 'unreachable'
+  function apiError(data, status) {
+    const e = new Error(errorText(data, status));
+    e.code = (data && data.code) || '';
+    return e;
+  }
+
+  function unreachable(message) {
+    const e = new Error(message || t('err.unreachable'));
+    e.code = 'unreachable';
+    return e;
+  }
+
+  // Geht vorbei (Datei gesperrt, Platte voll, Server weg): erneut versuchen lohnt sich
+  function isTransient(e) {
+    return !e.code || ['unreachable', 'internal', 'data_unreadable'].includes(e.code);
+  }
+
   async function api(method, path, body) {
     if (DEMO) {
       try {
         return await DEMO.handle(method, path, body === undefined ? null : JSON.parse(JSON.stringify(body)));
       } catch (e) {
-        if (e && e.code) throw new Error(errorText({ code: e.code, params: e.params }, e.status));
+        if (e && e.code) throw apiError({ code: e.code, params: e.params }, e.status);
         throw e;
       }
     }
@@ -219,8 +251,8 @@
       try {
         return await TAURI.invoke('api', { method, path, body: body === undefined ? null : body });
       } catch (e) {
-        if (e && typeof e === 'object' && (e.code || e.error)) throw new Error(errorText(e, 0));
-        throw new Error(typeof e === 'string' ? e : t('err.unreachable'));
+        if (e && typeof e === 'object' && (e.code || e.error)) throw apiError(e, 0);
+        throw unreachable(typeof e === 'string' ? e : '');
       }
     }
     const opt = { method, headers: {}, cache: 'no-store' };
@@ -232,12 +264,51 @@
     try {
       res = await fetch(path, opt);
     } catch {
-      throw new Error(t('err.unreachable'));
+      throw unreachable();
     }
     let data = null;
     try { data = await res.json(); } catch { /* keine JSON-Antwort */ }
-    if (!res.ok) throw new Error(errorText(data, res.status));
+    if (!res.ok) throw apiError(data, res.status);
     return data;
+  }
+
+  // Jede Änderung geht hier durch: Eine läuft nach der anderen, load() wartet darauf und das Schließen auch.
+  // In fn nicht auf load() oder ein weiteres enqueue() warten, das würde sich gegenseitig blockieren.
+  function enqueue(fn) {
+    const p = state.saveChain.then(fn);
+    state.saveChain = p.then(() => {}, () => {});
+    return p;
+  }
+
+  // ------------------------------------------------------------ Neuzeichnen, solange die Maustaste gedrückt ist
+  // Drücken verlässt ein Feld und speichert es. Würde die Liste vor dem Loslassen neu aufgebaut, ginge der Klick
+  // verloren: Der gedrückte Knopf wäre weg. Deshalb wartet das Neuzeichnen bis nach dem Klick.
+  let pointerDown = false;
+  const waiting = new Set();
+
+  // true: jetzt nicht zeichnen, wird nachgeholt
+  function postponed(fn) {
+    if (!pointerDown) { waiting.delete(fn); return false; }
+    waiting.add(fn);
+    return true;
+  }
+
+  function pointerReleased() {
+    if (!pointerDown) return;
+    pointerDown = false;
+    // Der Klick kommt gleich nach dem Loslassen, also noch vor dem Nachholen
+    setTimeout(() => { for (const fn of [...waiting]) fn(); }, 0);
+  }
+
+  function watchPointer() {
+    document.addEventListener('pointerdown', (e) => {
+      // Auswahllisten öffnen ein eigenes Fenster; das Loslassen kommt dort hier nicht an
+      if (e.button === 0 && !e.target.closest('select')) pointerDown = true;
+    }, true);
+    for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, pointerReleased, true);
+    // Außerhalb losgelassen
+    document.addEventListener('pointermove', (e) => { if (!(e.buttons & 1)) pointerReleased(); }, true);
+    window.addEventListener('blur', pointerReleased);
   }
 
   // ------------------------------------------------------------ Suche: Normalisieren & Hervorheben
@@ -390,13 +461,15 @@
     btn.type = 'button';
     btn.title = t('common.undoTitle');
     const entry = {
+      id,
       run() {
+        const now = entry.id;      // kann sich ändern, wenn der Ordner umbenannt wird
         const hadFocus = document.activeElement === btn;
         drop();
         box.remove();
-        if (findProject(id)) restore();
+        if (findProject(now)) restore(now);
         // Der Knopf ist weg: Fokus zurück zur Karte
-        const title = hadFocus && document.querySelector(`#grid [data-id="${CSS.escape(id)}"][data-act="open"]`);
+        const title = hadFocus && document.querySelector(`#grid [data-id="${CSS.escape(now)}"][data-act="open"]`);
         if (title) title.focus({ preventScroll: true });
       },
     };
@@ -486,9 +559,16 @@
     container.replaceChildren(...buttons);
   }
 
-  // Speichert die komplette Kategorienliste; renames = [[alt, neu], ...]
-  async function saveCategories(list, renames = []) {
-    const res = await api('PUT', '/api/settings/categories', { categories: list });
+  // change bekommt die aktuelle Liste und liefert die neue; renames = [[alt, neu], ...]
+  function saveCategories(change, renames = []) {
+    return enqueue(async () => {
+      const res = await api('PUT', '/api/settings/categories', { categories: change(catPayload()) });
+      categoriesSaved(res, renames);
+      return res;
+    });
+  }
+
+  function categoriesSaved(res, renames) {
     state.settings = res.settings;
     const names = new Set(categories().map((c) => c.name));
     const map = new Map(renames);
@@ -499,6 +579,9 @@
     };
     for (const p of state.projects) p.category = apply(p.category);
     if (state.draft) state.draft.category = apply(state.draft.category);
+    for (const [id, fields] of state.unsaved) {
+      if (fields.category) state.unsaved.set(id, { ...fields, category: apply(fields.category) });
+    }
     if (state.view.cat !== CAT_ALL && state.view.cat !== CAT_NONE) {
       const n = apply(state.view.cat);
       state.view.cat = n || CAT_ALL;
@@ -507,7 +590,6 @@
     render();
     if (state.current) renderCatSel();
     if ($('settingsDialog').open) renderSettings();
-    return res;
   }
 
   function catPayload() {
@@ -517,7 +599,13 @@
   // ------------------------------------------------------------ Laden
   // quick: "Zuletzt geändert" nur aus dem Cache des Servers nehmen, damit die Karten sofort erscheinen.
   // Fehlende Werte holt loadModified() danach nach.
-  async function load(manual = false, quick = false) {
+  // Laufen mehrere gleichzeitig, zählt nur das neueste; die anderen warten darauf.
+  function load(manual = false, quick = false) {
+    state.loading = loadNow(++state.loadSeq, manual, quick);
+    return state.loading;
+  }
+
+  async function loadNow(seq, manual, quick) {
     const btn = $('refresh');
     if (manual) {
       btn.classList.remove('spinning');
@@ -525,17 +613,23 @@
       btn.classList.add('spinning');
     }
     try {
-      // Laufende Speichervorgänge abwarten, sonst kann die Antwort ältere Daten enthalten. Kommt während des
-      // Ladens ein neuer dazu, noch einmal laden.
+      // Laufende Änderungen abwarten, sonst kann die Antwort ältere Daten enthalten. Kommt während des Ladens eine
+      // dazu, noch einmal laden (dann schnell, „Zuletzt geändert“ kennt das Backend schon).
       let data;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; ; i++) {
         const chain = state.saveChain;
         await chain;
+        if (seq !== state.loadSeq) return state.loading;
         // Ausgeblendete immer mitladen, gefiltert wird im Browser
-        data = await api('GET', `/api/projects?hidden=1${manual ? '&refresh=1' : ''}${quick ? '&quick=1' : ''}`);
+        data = await api('GET', `/api/projects?hidden=1${manual && !i ? '&refresh=1' : ''}${quick || i ? '&quick=1' : ''}`);
+        if (seq !== state.loadSeq) return state.loading;
         if (chain === state.saveChain) break;
       }
+      const before = state.projects;
       state.projects = Array.isArray(data.projects) ? data.projects : [];
+      followMoved(data.moved, before);
+      overlayUnsaved();
+      state.brokenFile = data.brokenFile || '';
       state.settings = data.settings || state.settings;
       state.warnings = readWarnings(data);
       const firstRun = Boolean(data.firstRun);
@@ -558,12 +652,62 @@
       if ($('settingsDialog').open) renderSettings();
       if (firstRun && !state.welcomeShown && !document.querySelector('dialog[open]')) openWelcome();
       if (state.projects.some((p) => p.lastModifiedPending)) loadModified();
+      return undefined;
     } catch (e) {
+      if (seq !== state.loadSeq) return state.loading;
       const msg = t('load.failed', { e: e.message });
       toast(msg);
       // Noch gar nichts geladen: Meldung stehen lassen, sonst bliebe die Seite leer
       if (!state.loaded) { state.loadError = msg; render(); }
+      return undefined;
     }
+  }
+
+  // Das Backend hat umbenannte Ordner wiedererkannt: alles, was hier noch am alten Pfad hängt, umstellen.
+  // Die Liste gilt seit dem Programmstart, Erledigtes wird übersprungen.
+  function followMoved(moved, before) {
+    for (const { from, to } of Array.isArray(moved) ? moved : []) {
+      const p = findProject(to);
+      if (!p || findProject(from)) continue;
+      const old = before.find((x) => x.id === from);
+      for (const set of [state.todoOpen, state.todoDoneOpen, state.rejected, state.lost]) if (set.delete(from)) set.add(to);
+      for (const map of [state.todoInput, state.linkInput]) {
+        for (const pre of ['', 'panel|', 'card|']) {
+          if (map[pre + from] !== undefined) { map[pre + to] = map[pre + from]; delete map[pre + from]; }
+        }
+      }
+      if (state.unsaved.has(from)) {
+        state.unsaved.set(to, { ...state.unsaved.get(to), ...state.unsaved.get(from) });
+        state.unsaved.delete(from);
+      }
+      for (const u of state.undo) if (u.id === from) u.id = to;
+      if (state.current === from) {
+        state.current = to;
+        showPanelPath(p);
+        Object.assign(p, cloneMeta(state.draft));
+        renderPanelTodos();
+      }
+      if (old) toast(t('load.renamed', { from: old.name, to: p.name }), 'info', 6000);
+    }
+  }
+
+  // Was noch nicht gespeichert ist, gilt weiter und wird bald erneut gespeichert
+  function overlayUnsaved() {
+    for (const [id, fields] of state.unsaved) {
+      const p = findProject(id);
+      if (p) {
+        Object.assign(p, fields);
+        state.lost.delete(id);
+        scheduleRetry();
+      } else if (!state.lost.has(id)) {
+        state.lost.add(id);
+        toast(t('save.lost', { n: leafName(id) }), 'error', 8000);
+      }
+    }
+  }
+
+  function leafName(path) {
+    return path.split(/[\\/]/).filter(Boolean).pop() || path;
   }
 
   // Übernimmt nur die "Zuletzt geändert"-Felder, damit Eingaben im offenen Panel unberührt bleiben
@@ -661,7 +805,16 @@
   }
 
   // ------------------------------------------------------------ Rendern
+  let typeTimer = null;
+  // Beim Tippen: Die Karten liegen hinter dem Panel und müssen nicht jedem Buchstaben folgen
+  function renderSoon() {
+    clearTimeout(typeTimer);
+    typeTimer = setTimeout(render, TYPE_DELAY);
+  }
+
   function render() {
+    if (postponed(render)) return;
+    clearTimeout(typeTimer);
     // Fokus merken, damit er das Neuzeichnen übersteht
     const active = document.activeElement;
     const focusKey = active && active.dataset && active.dataset.id !== undefined && active.closest('#grid')
@@ -1038,7 +1191,9 @@
     cb.id = `todo-cb-${++todoUid}`;
     cb.dataset.id = id;
     cb.dataset.act = `todo-check-${i}`;
-    cb.addEventListener('change', () => updateTodo(id, i, { done: cb.checked }));
+    // Die Liste kann sich geändert haben, seit dieser Eintrag gezeichnet wurde: Stelle immer neu bestimmen
+    const at = () => todoIndex(id, item, i);
+    cb.addEventListener('change', () => updateTodo(id, at(), { done: cb.checked }));
     let text;
     if (inPanel) {
       text = el('input', 'todo-text');
@@ -1051,9 +1206,14 @@
       cb.setAttribute('aria-label', item.text);
       text.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); text.blur(); } });
       text.addEventListener('change', () => {
-        const v = text.value.replace(/[\r\n\t]+/g, ' ').trim();
-        if (v) updateTodo(id, i, { text: v.slice(0, MAX_TODO_LEN) });
-        else removeTodos(id, [i]);
+        const v = text.value.replace(/[\r\n\t]+/g, ' ').trim().slice(0, MAX_TODO_LEN);
+        if (!v) { removeTodos(id, [at()]); return; }
+        // Nur der Text ändert sich: Liste stehen lassen, sonst verlöre das nächste Feld den Fokus
+        updateTodo(id, at(), { text: v }, true);
+        item = { ...item, text: v };
+        text.value = v;
+        cb.setAttribute('aria-label', v);
+        del.setAttribute('aria-label', t('todo.delete', { t: v }));
       });
     } else {
       text = el('label', 'todo-text');
@@ -1068,23 +1228,33 @@
     del.dataset.id = id;
     del.dataset.act = `todo-del-${i}`;
     del.appendChild(icon('close'));
-    del.addEventListener('click', () => removeTodos(id, [i]));
+    del.addEventListener('click', () => removeTodos(id, [at()]));
     li.append(cb, text, del);
     return li;
   }
 
+  // Aktuelle Stelle eines gezeichneten To-dos (bei gleichen die nächstgelegene), -1 wenn es weg ist
+  function todoIndex(id, item, i) {
+    const list = (findProject(id) || {}).todos || [];
+    let best = -1;
+    list.forEach((x, k) => {
+      if (x.text === item.text && x.done === item.done && (best < 0 || Math.abs(k - i) < Math.abs(best - i))) best = k;
+    });
+    return best;
+  }
+
   // To-do-Text, Startziel und Kategorie-Name werden erst beim Verlassen des Feldes übernommen (change). Vor dem
   // Schließen des Panels oder Fensters das Feld deshalb verlassen: change läuft dabei sofort und reiht das
-  // Speichern in saveChain ein.
+  // Speichern ein.
   function commitPendingEdit() {
     const a = document.activeElement;
     if (a && a.matches && a.matches('input.todo-text, #startFileInput, #startUrlInput, #catEditList input')) a.blur();
   }
 
-  function updateTodo(id, i, change) {
+  function updateTodo(id, i, change, keepPanel = false) {
     const p = findProject(id);
-    if (!p || !p.todos || !p.todos[i]) return;
-    setTodos(id, p.todos.map((x, k) => (k === i ? { ...x, ...change } : x)));
+    if (!p || !p.todos || !p.todos[i]) { render(); renderPanelTodos(); return; }
+    setTodos(id, p.todos.map((x, k) => (k === i ? { ...x, ...change } : x)), keepPanel);
   }
 
   function removeTodos(id, indexes) {
@@ -1093,47 +1263,34 @@
     const removed = indexes.filter((i) => p.todos[i]).map((i) => [p.todos[i], i]);
     if (!removed.length) return;
     setTodos(id, p.todos.filter((x, k) => !indexes.includes(k)));
-    undoToast(id, removed.length === 1 ? t('todo.deleted', { t: removed[0][0].text }) : t('todo.deletedMany', { n: removed.length }), () => {
-      const list = reinsert(findProject(id).todos || [], removed);
+    undoToast(id, removed.length === 1 ? t('todo.deleted', { t: removed[0][0].text }) : t('todo.deletedMany', { n: removed.length }), (now) => {
+      const list = reinsert(findProject(now).todos || [], removed);
       if (list.length > MAX_TODOS) toast(t('todo.max', { n: MAX_TODOS }));
-      else setTodos(id, list);
+      else setTodos(now, list);
     });
   }
 
   // Einzige Stelle, die To-dos ändert (Karte und Panel): sofort anzeigen und speichern
-  function setTodos(id, todos) {
+  function setTodos(id, todos, keepPanel = false) {
     const p = findProject(id);
-    if (!p) return Promise.resolve();
+    if (!p) return;
     p.todos = todos;
     if (state.current === id && state.draft) state.draft.todos = todos.map((x) => ({ ...x }));
     render();
-    renderPanelTodos();
+    if (keepPanel) renderPanelTodoSum(p);
+    else renderPanelTodos();
     if (state.current === id) setSaveState('…');
-    state.saveChain = state.saveChain.then(async () => {
-      try {
-        await api('PUT', '/api/project', { id, todos });
-        if (state.current === id) {
-          setSaveState(t('save.ok'), 'ok');
-          clearTimeout(save.fade);
-          save.fade = setTimeout(() => { if ($('saveState').textContent === t('save.ok')) setSaveState(''); }, 2500);
-        }
-      } catch (e) {
-        if (state.current === id) setSaveState(t('save.failed'), 'err');
-        toast(t('save.failedToast', { e: e.message }));
-      }
-    });
-    return state.saveChain;
+    queueSave(id, { todos });
   }
 
   function renderPanelTodos() {
     const wrap = $('todoPanel');
     const p = state.current && findProject(state.current);
-    if (!p) return;
+    if (!p || postponed(renderPanelTodos)) return;
     const active = document.activeElement;
     const act = wrap.contains(active) ? active.dataset.act : null;
     wrap.replaceChildren(buildTodoBox(p, true));
-    const c = todoCounts(p);
-    $('todoPanelSum').textContent = c.total ? `· ${todoSummary(p)}` : '';
+    renderPanelTodoSum(p);
     if (act) {
       const target = wrap.querySelector(`[data-act="${CSS.escape(act)}"]`) || wrap.querySelector('[data-act="todo-new"]');
       if (target) {
@@ -1141,6 +1298,10 @@
         if (target.type === 'text') target.setSelectionRange(target.value.length, target.value.length);
       }
     }
+  }
+
+  function renderPanelTodoSum(p) {
+    if (state.current === p.id) $('todoPanelSum').textContent = todoCounts(p).total ? `· ${todoSummary(p)}` : '';
   }
 
   function actionButton(id, act, label, iconName) {
@@ -1192,9 +1353,7 @@
     state.draft = cloneMeta(p);
     state.lastFocus = opener || document.activeElement;
 
-    $('panelTitle').textContent = p.name;
-    $('panelTitle').title = p.path;
-    $('panelPath').textContent = p.path;
+    showPanelPath(p);
     $('panelMissing').hidden = !p.missing;
     $('panelRelocate').hidden = p.source !== 'manual';
     setSaveState('');
@@ -1225,6 +1384,12 @@
     backdrop.classList.add('open');
     panel.querySelector('.panel-body').scrollTop = 0;
     $('desc').focus({ preventScroll: true });
+  }
+
+  function showPanelPath(p) {
+    $('panelTitle').textContent = p.name;
+    $('panelTitle').title = p.path;
+    $('panelPath').textContent = p.path;
   }
 
   function closePanel() {
@@ -1373,7 +1538,7 @@
         state.draft.links.splice(i, 1);
         renderLinks();
         changed();
-        undoToast(id, t('link.deleted', { t: l.title || l.url }), () => restoreLink(id, l, i));
+        undoToast(id, t('link.deleted', { t: l.title || l.url }), (now) => restoreLink(now, l, i));
         const items = ul.querySelectorAll('.icon-btn');
         (items[Math.min(i, items.length - 1)] || $('linkTitle')).focus();
       });
@@ -1396,8 +1561,7 @@
     // Panel inzwischen zu: direkt speichern
     p.links = links;
     render();
-    state.saveChain = state.saveChain.then(() => api('PUT', '/api/project', { id, links }))
-      .then(() => {}, (e) => toast(t('save.failedToast', { e: e.message })));
+    queueSave(id, { links });
   }
 
   async function openLink(url) {
@@ -1490,7 +1654,7 @@
     const id = state.current;
     if (!id) return Promise.resolve();
     setStartMsg('…');
-    state.saveChain = state.saveChain.then(async () => {
+    return enqueue(async () => {
       try {
         const updated = await api('PUT', '/api/project', { id, start });
         const p = findProject(id);
@@ -1502,9 +1666,12 @@
         render();
       } catch (e) {
         if (state.current === id) setStartMsg(t('save.failedWith', { e: e.message }), 'err');
+        if (isTransient(e)) {
+          state.unsaved.set(id, { ...state.unsaved.get(id), start });
+          saveFailed(id, e);
+        }
       }
     });
-    return state.saveChain;
   }
 
   // Feld geleert: gespeichertes Ziel dieses Typs entfernen
@@ -1531,12 +1698,12 @@
     s.className = `save-state ${cls}`;
   }
 
-  function changed() {
-    // Karte sofort aktualisieren, Server nach kurzer Pause
+  function changed(typing = false) {
+    // Karte sofort aktualisieren (beim Tippen nach einer kurzen Pause), Server etwas später
     const p = findProject(state.current);
     if (p) Object.assign(p, cloneMeta(state.draft));
     renderDeadlineHint();
-    render();
+    if (typing) renderSoon(); else render();
     setSaveState('…');
     clearTimeout(state.saveTimer);
     state.saveTimer = setTimeout(flushSave, SAVE_DELAY);
@@ -1546,38 +1713,118 @@
     if (state.saveTimer === null) return state.saveChain;
     clearTimeout(state.saveTimer);
     state.saveTimer = null;
-    const id = state.current;
-    const data = cloneMeta(state.draft);
-    state.saveChain = state.saveChain.then(() => save(id, data));
-    return state.saveChain;
+    if (!state.current || !state.draft) return state.saveChain;
+    return queueSave(state.current, cloneMeta(state.draft));
   }
 
-  async function save(id, data) {
+  function queueSave(id, fields) {
+    state.unsaved.set(id, { ...state.unsaved.get(id), ...fields });
+    return enqueue(() => saveNow(id));
+  }
+
+  async function saveNow(id) {
+    const fields = state.unsaved.get(id);
+    if (!fields) return;                     // hat ein früherer Durchgang schon mitgespeichert
+    let updated;
     try {
-      const updated = await api('PUT', '/api/project', { id, ...data });
-      const idx = state.projects.findIndex((p) => p.id === id);
-      if (idx >= 0 && updated) {
-        // Falls inzwischen weiter getippt oder auf der Karte ein To-do geändert wurde: Stand der Oberfläche behalten
-        // (die Änderung wird gleich danach gespeichert)
-        Object.assign(updated, cloneMeta(state.projects[idx]));
-        state.projects[idx] = updated;
-        render();
-      }
-      if (state.current === id) {
-        setSaveState(t('save.ok'), 'ok');
-        const s = $('saveState');
-        clearTimeout(save.fade);
-        save.fade = setTimeout(() => { if (s.textContent === t('save.ok')) setSaveState(''); }, 2500);
-      }
+      updated = await api('PUT', '/api/project', { id, ...fields });
     } catch (e) {
-      if (state.current === id) setSaveState(t('save.failed'), 'err');
-      toast(t('save.failedToast', { e: e.message }));
+      saveFailed(id, e);
+      return;
     }
+    // Inzwischen dazugekommene Änderungen bleiben offen, dafür ist schon ein weiterer Durchgang eingereiht
+    if (state.unsaved.get(id) === fields) state.unsaved.delete(id);
+    state.rejected.delete(id);
+    state.lost.delete(id);
+    const p = findProject(id);
+    if (p && updated) {
+      // Falls inzwischen weiter getippt oder auf der Karte ein To-do geändert wurde: Stand der Oberfläche behalten
+      Object.assign(p, updated, cloneMeta(p));
+      render();
+    }
+    if (state.current === id) {
+      if ('start' in fields) setStartMsg(fields.start ? t('save.ok') : t('start.noneSet'), fields.start ? 'ok' : '');
+      setSaveState(t('save.ok'), 'ok');
+      clearTimeout(saveNow.fade);
+      saveNow.fade = setTimeout(() => { if ($('saveState').textContent === t('save.ok')) setSaveState(''); }, 2500);
+    }
+    if (state.saveTrouble && !state.unsaved.size) {
+      state.saveTrouble = false;
+      toast(t('save.recovered'), 'info', 4000);
+    }
+    state.retryDelay = RETRY_DELAY;
+  }
+
+  // Die Änderungen bleiben in state.unsaved, bis sie gespeichert sind; nur Abgelehntes lohnt keinen neuen Versuch
+  function saveFailed(id, e) {
+    if (state.current === id) setSaveState(t('save.failed'), 'err');
+    if (e.code === 'project_not_found') {
+      // Ordner weg oder umbenannt: neu laden, load() ordnet zu oder meldet es
+      if (!state.lost.has(id)) load();
+      return;
+    }
+    const fields = state.unsaved.get(id);
+    if (e.code === 'category_unknown' && fields && fields.category) {
+      // Kategorie inzwischen gelöscht: den Rest trotzdem speichern
+      const { category, ...rest } = fields;
+      const p = findProject(id);
+      if (p) p.category = null;
+      if (state.current === id && state.draft) { state.draft.category = null; renderCatSel(); }
+      state.unsaved.set(id, rest);
+      enqueue(() => saveNow(id));
+      return;
+    }
+    if (!isTransient(e)) {
+      state.unsaved.delete(id);
+      state.rejected.add(id);
+      toast(t('save.failedToast', { e: e.message }));
+      return;
+    }
+    // Eine Meldung reicht, auch wenn es mehrmals nicht klappt
+    if (!state.saveTrouble) toast(t('save.retrying', { e: e.message }), 'error', 8000);
+    state.saveTrouble = true;
+    scheduleRetry();
+  }
+
+  function scheduleRetry() {
+    if (state.retryTimer !== null) return;
+    state.retryTimer = setTimeout(retryUnsaved, state.retryDelay);
+    if (state.saveTrouble) state.retryDelay = Math.min(state.retryDelay * 2, RETRY_MAX);
+  }
+
+  function retryUnsaved() {
+    clearTimeout(state.retryTimer);
+    state.retryTimer = null;
+    for (const id of state.unsaved.keys()) if (findProject(id)) enqueue(() => saveNow(id));
+  }
+
+  // Alles speichern, was offen ist, auch angefangene Felder und zuvor Fehlgeschlagenes
+  async function saveAll() {
+    commitPendingEdit();
+    retryUnsaved();
+    flushSave();
+    let chain;
+    do {
+      chain = state.saveChain;
+      await chain;
+    } while (chain !== state.saveChain);
+  }
+
+  // Namen der Projekte, bei denen etwas nicht gespeichert ist
+  function unsavedNames() {
+    return [...new Set([...state.unsaved.keys(), ...state.rejected])].map((id) => (findProject(id) || { name: leafName(id) }).name);
+  }
+
+  // Projekt ist weg (gelöscht oder entfernt): nichts mehr speichern
+  function dropProject(id) {
+    if (state.current === id) closePanel();
+    for (const x of [state.unsaved, state.rejected, state.lost]) x.delete(id);
+    state.projects = state.projects.filter((x) => x.id !== id);
   }
 
   // ------------------------------------------------------------ Rückfrage-Dialog
   // text: String oder Liste aus Strings und [String, 'strong']
-  function confirmAction({ title, text, ok = t('common.ok'), danger = false, action }) {
+  function confirmAction({ title, text, ok = t('common.ok'), cancel = t('common.cancel'), danger = false, action }) {
     $('confirmTitle').textContent = title;
     const box = $('confirmText');
     box.replaceChildren(...(Array.isArray(text) ? text : [text]).map((part) => (
@@ -1587,6 +1834,7 @@
     okBtn.textContent = ok;
     okBtn.className = danger ? 'btn btn-danger-solid' : 'btn btn-accent';
     okBtn.disabled = false;
+    $('confirmCancel').textContent = cancel;
     $('confirmDialog').classList.toggle('dialog-danger', danger);
     state.confirmAction = action;
     $('confirmDialog').showModal();
@@ -1599,16 +1847,20 @@
     if (!action) { $('confirmDialog').close(); return; }
     const okBtn = $('confirmOk');
     const label = okBtn.textContent;
-    okBtn.disabled = true;
+    // Was läuft, lässt sich nicht mehr abbrechen: Dialog so lange offen halten
+    const lock = (on) => { state.confirmBusy = on; okBtn.disabled = on; $('confirmCancel').disabled = on; };
+    lock(true);
     okBtn.textContent = t('common.wait');
+    $('confirmError').textContent = '';
     try {
       await action();
+      lock(false);
       state.confirmAction = null;
       $('confirmDialog').close();
     } catch (err) {
+      lock(false);
       $('confirmError').textContent = (err && err.message) || String(err);
       okBtn.textContent = label;
-      okBtn.disabled = false;
     }
   }
 
@@ -1618,9 +1870,11 @@
     if (!p) return;
     const hide = !p.hidden;
     try {
-      await flushSave();
-      const updated = await api('POST', '/api/project/hide', { id, hidden: hide });
-      p.hidden = updated.hidden;
+      flushSave();
+      await enqueue(async () => {
+        const updated = await api('POST', '/api/project/hide', { id, hidden: hide });
+        p.hidden = updated.hidden;
+      });
       if (state.current === id) renderDangerZone(p);
       if (hide && !state.view.showHidden && state.current === id) closePanel();
       render();
@@ -1638,11 +1892,12 @@
       text: t('remove.text', { name: p.name, path: p.path }),
       ok: t('common.remove'),
       action: async () => {
-        if (state.current === id) await flushSave();
-        await api('POST', '/api/manual/remove', { id });
-        if (state.current === id) closePanel();
-        state.projects = state.projects.filter((x) => x.id !== id);
-        state.settings.manualPaths = (state.settings.manualPaths || []).filter((x) => x !== id);
+        flushSave();
+        await enqueue(async () => {
+          await api('POST', '/api/manual/remove', { id });
+          dropProject(id);
+          state.settings.manualPaths = (state.settings.manualPaths || []).filter((x) => x !== id);
+        });
         render();
         if ($('settingsDialog').open) renderSettings();
         toast(t('remove.toast', { n: p.name }), 'info', 3500);
@@ -1659,10 +1914,11 @@
       ok: t('delete.ok'),
       danger: true,
       action: async () => {
-        await flushSave();
-        await api('POST', '/api/project/delete', { id });
-        if (state.current === id) closePanel();
-        state.projects = state.projects.filter((x) => x.id !== id);
+        flushSave();
+        await enqueue(async () => {
+          await api('POST', '/api/project/delete', { id });
+          dropProject(id);
+        });
         render();
         toast(t('delete.toast', { n: p.name }), 'info', 4000);
       },
@@ -1715,6 +1971,7 @@
     if (state.current) closePanel();
     const roots = state.settings.scanRoots || [];
     $('newName').value = '';
+    $('newOld').hidden = true;
     setNewError('');
     $('newRootWrap').hidden = roots.length < 2;
     $('newRoot').replaceChildren(...roots.map((r) => option(r, r)));
@@ -1726,8 +1983,8 @@
     $('newName').focus();
   }
 
-  async function createProject(e) {
-    e.preventDefault();
+  // oldData: Antwort auf die Frage nach Angaben eines früheren Ordners mit diesem Namen ('keep' oder 'discard')
+  async function createProject(oldData) {
     const name = $('newName').value.trim();
     const problem = folderNameProblem(name);
     if (problem) { setNewError(problem); $('newName').focus(); return; }
@@ -1736,13 +1993,21 @@
     try {
       const body = { name };
       if (!$('newRootWrap').hidden) body.root = $('newRoot').value;
-      const created = await api('POST', '/api/projects', body);
+      if (oldData) body.oldData = oldData;
+      const created = await enqueue(() => api('POST', '/api/projects', body));
       $('newDialog').close();
       await load();
       toast(t('new.toast', { n: created.name }), 'info', 2500);
       const card = revealProject(created.id);
       openPanel(created.id, card && card.querySelector('.card-title'));
     } catch (err) {
+      if (err.code === 'old_data') {
+        setNewError('');
+        $('newOldText').textContent = err.message;
+        $('newOld').hidden = false;
+        $('newOldKeep').focus();
+        return;
+      }
       setNewError(err.message);
       $('newName').focus();
     } finally {
@@ -1782,14 +2047,14 @@
         const body = { path };
         if ($('addCat').value) body.category = $('addCat').value;
         if ($('addDesc').value.trim()) body.description = $('addDesc').value.trim();
-        const added = await api('POST', '/api/manual', body);
+        const added = await enqueue(() => api('POST', '/api/manual', body));
         $('addDialog').close();
         await load();
         revealProject(added.id);
         toast(t('add.toast', { n: added.name }), 'info', 3000);
       } else {
         const before = new Set(state.projects.map((p) => p.id));
-        await api('PUT', '/api/settings/scanroots', { scanRoots: [...(state.settings.scanRoots || []), path] });
+        await saveRoots((roots) => [...roots, path]);
         $('addDialog').close();
         await load();
         const added = state.projects.filter((p) => !before.has(p.id)).length;
@@ -1825,7 +2090,7 @@
     const btn = $('pathSubmit');
     btn.disabled = true;
     try {
-      const updated = await api('POST', '/api/manual/relocate', { id: state.relocateId, path });
+      const updated = await enqueue(() => api('POST', '/api/manual/relocate', { id: state.relocateId, path }));
       $('pathDialog').close();
       await load();
       revealProject(updated.id);
@@ -1853,7 +2118,7 @@
     const name = $('catName').value.trim();
     if (!name) { $('catError').textContent = t('cat.needName'); return; }
     try {
-      await saveCategories([...catPayload(), { name, color: state.catDialogColor }]);
+      await saveCategories((list) => [...list, { name, color: state.catDialogColor }]);
       const done = state.catDialogDone;
       state.catDialogDone = null;
       $('catDialog').close();
@@ -1865,6 +2130,13 @@
   }
 
   // ------------------------------------------------------------ Einstellungen
+  function saveRoots(change) {
+    return enqueue(async () => {
+      const res = await api('PUT', '/api/settings/scanroots', { scanRoots: change(state.settings.scanRoots || []) });
+      state.settings = res.settings;
+    });
+  }
+
   function openSettings() {
     if (state.current) closePanel();
     $('rootInput').value = '';
@@ -1873,8 +2145,94 @@
     $('catEditError').textContent = '';
     $('dataError').textContent = '';
     state.newCatColor = nextFreeColor();
+    $('orphanError').textContent = '';
     renderSettings();
+    loadOrphans();
     $('settingsDialog').showModal();
+  }
+
+  // ------------------------------------------------------------ Angaben ohne Ordner
+  // Angaben zu Ordnern, die es nicht mehr gibt und die das Backend nicht selbst wiedererkannt hat
+  async function loadOrphans() {
+    try {
+      const chain = state.saveChain;
+      await chain;
+      state.orphans = (await api('GET', '/api/orphans')).orphans || [];
+    } catch (e) {
+      state.orphans = null;       // PowerShell-Version kennt das nicht: Abschnitt bleibt weg
+      if (e.code !== 'unknown_api') $('orphanError').textContent = e.message;
+    }
+    renderOrphans();
+  }
+
+  function renderOrphans() {
+    const list = state.orphans;
+    $('orphanSection').hidden = !list && !$('orphanError').textContent;
+    const targets = state.projects.filter((p) => !p.missing).sort((a, b) => collator.compare(a.name, b.name));
+    const names = new Map();
+    for (const p of targets) names.set(p.name, (names.get(p.name) || 0) + 1);
+    $('orphanList').replaceChildren(...(list && list.length ? list.map((o) => {
+      const li = el('li');
+      const info = el('div', 'orphan-info');
+      const parts = [
+        o.description,
+        o.hasNotes && t('orphan.notes'),
+        o.todos && t('orphan.todos', { n: o.todos }),
+        o.links && t('orphan.links', { n: o.links }),
+      ].filter(Boolean);
+      info.append(el('span', 'orphan-name', o.name), el('span', 'set-path', o.path), el('span', 'hint', parts.join(' · ')));
+      li.appendChild(info);
+      if (!o.parentExists) {
+        const tag = el('span', 'tag warn', t('tag.unreachable'));
+        tag.title = t('orphan.offline');
+        li.appendChild(tag);
+      }
+      const sel = el('select', 'select');
+      sel.setAttribute('aria-label', t('orphan.target', { n: o.name }));
+      sel.append(option('', t('orphan.choose')), ...targets.map((p) => option(p.id, names.get(p.name) > 1 ? `${p.name} (${p.path})` : p.name)));
+      const assign = el('button', 'btn btn-small', t('orphan.assign'));
+      assign.type = 'button';
+      assign.disabled = true;
+      sel.addEventListener('change', () => { assign.disabled = !sel.value; });
+      assign.addEventListener('click', () => {
+        const p = findProject(sel.value);
+        if (p) confirmAssign(o, p);
+      });
+      const del = el('button', 'btn btn-small btn-danger', t('common.delete'));
+      del.type = 'button';
+      del.addEventListener('click', () => confirmAction({
+        title: t('orphan.deleteTitle'),
+        text: t('orphan.deleteText', { path: o.path }),
+        ok: t('common.delete'),
+        danger: true,
+        action: async () => {
+          await enqueue(() => api('POST', '/api/orphans/delete', { path: o.path }));
+          await loadOrphans();
+        },
+      }));
+      const actions = el('div', 'orphan-actions');
+      actions.append(sel, assign, del);
+      li.appendChild(actions);
+      return li;
+    }) : [el('li', 'empty-row', t('orphan.none'))]));
+  }
+
+  function confirmAssign(o, p) {
+    confirmAction({
+      title: t('orphan.assignTitle'),
+      text: t('orphan.assignText', { from: o.name, to: p.name }),
+      ok: t('orphan.assign'),
+      action: async () => {
+        await enqueue(() => api('POST', '/api/orphans/assign', { from: o.path, to: p.id }));
+        await load();
+        await loadOrphans();
+        toast(t('orphan.assigned', { n: p.name }), 'info', 3500);
+      },
+    });
+  }
+
+  async function openDataDir() {
+    try { await api('POST', '/api/open-data', {}); } catch (e) { toast(e.message); }
   }
 
   // ------------------------------------------------------------ Export / Import
@@ -1937,10 +2295,16 @@
       ok: t('import.ok'),
       danger: true,
       action: async () => {
-        const res = await api('POST', '/api/import', parsed);
+        flushSave();
+        const res = await enqueue(async () => {
+          const r = await api('POST', '/api/import', parsed);
+          // Der Import ersetzt alles, auch noch nicht Gespeichertes
+          for (const x of [state.unsaved, state.rejected, state.lost]) x.clear();
+          return r;
+        });
         if ($('welcomeDialog').open) $('welcomeDialog').close();
         await load();
-        if ($('settingsDialog').open) renderSettings();
+        if ($('settingsDialog').open) { renderSettings(); loadOrphans(); }
         toast(t('import.toast', { n: res.projects }), 'info', 4000);
       },
     });
@@ -1963,6 +2327,8 @@
     const lbl = $('welcomeOtherLabel');
     lbl.dataset.i18n = show ? 'welcome.other' : 'welcome.otherOnly';
     lbl.textContent = t(lbl.dataset.i18n);
+    $('welcomeBroken').hidden = !state.brokenFile;
+    $('welcomeBrokenText').textContent = t('welcome.broken', { file: state.brokenFile });
   }
 
   function openWelcome() {
@@ -1978,8 +2344,7 @@
     $('welcomeError').textContent = '';
     btn.disabled = true;
     try {
-      const res = await api('PUT', '/api/settings/scanroots', { scanRoots });
-      state.settings = res.settings;
+      await saveRoots(() => scanRoots);
       $('welcomeDialog').close();
       await load();
       if (scanRoots.length) toast(t('welcome.done'), 'info', 3500);
@@ -1991,6 +2356,7 @@
   }
 
   function renderSettings() {
+    if (postponed(renderSettings)) return;
     const roots = state.settings.scanRoots || [];
     const unreachable = new Set(state.warnings.map((w) => w.path));
     const rootList = $('rootList');
@@ -2005,8 +2371,7 @@
         text: t('settings.rootRemoveText', { path: r }),
         ok: t('common.remove'),
         action: async () => {
-          const res = await api('PUT', '/api/settings/scanroots', { scanRoots: roots.filter((x) => x !== r) });
-          state.settings = res.settings;
+          await saveRoots((now) => now.filter((x) => x !== r));
           await load();
           renderSettings();
         },
@@ -2034,6 +2399,7 @@
     const counts = new Map();
     for (const p of state.projects) if (p.category) counts.set(p.category, (counts.get(p.category) || 0) + 1);
     const cats = categories();
+    const keep = catEditFocus();
     $('catEditList').replaceChildren(...(cats.length ? cats.map((c, i) => {
       const li = el('li');
       const sw = el('div', 'swatches small');
@@ -2041,49 +2407,72 @@
       sw.setAttribute('aria-label', t('cat.colorOf', { n: c.name }));
       buildSwatches(sw, c.color, (color) => {
         if (color === c.color) return;
-        const list = catPayload();
-        list[i].color = color;
-        const hadFocus = sw.contains(document.activeElement);
-        saveCategories(list).then(() => {
-          // renderSettings hat die Liste neu aufgebaut: Fokus für die Pfeiltasten zurückgeben
-          if (hadFocus) $('catEditList').children[i]?.querySelector('.swatch[aria-checked="true"]')?.focus();
-        }).catch((ex) => { $('catEditError').textContent = ex.message; renderSettings(); });
+        saveCategories((list) => list.map((x, k) => (k === i ? { ...x, color } : x))).catch((ex) => { $('catEditError').textContent = ex.message; renderSettings(); });
       }, true);
       const input = el('input');
       input.type = 'text';
       input.maxLength = 40;
       input.value = c.name;
       input.setAttribute('aria-label', t('cat.nameOf', { n: c.name }));
+      let sent = c.name;
       const commit = () => {
         const n = input.value.trim();
-        if (n === c.name) return;
         if (!n) { input.value = c.name; return; }
-        const list = catPayload();
-        list[i] = { name: n, color: c.color, from: c.name };
+        if (n === sent) return;
+        sent = n;
         $('catEditError').textContent = '';
-        saveCategories(list, [[c.name, n]]).then(() => toast(t('cat.renamed', { n }), 'info', 2000))
-          .catch((ex) => { $('catEditError').textContent = ex.message; input.value = c.name; });
+        saveCategories((list) => list.map((x, k) => (k === i ? { name: n, color: x.color, from: c.name } : x)), [[c.name, n]])
+          .then(() => toast(t('cat.renamed', { n }), 'info', 2000))
+          .catch((ex) => { $('catEditError').textContent = ex.message; input.value = c.name; sent = c.name; });
       };
       input.addEventListener('change', commit);
+      // Nach dem Neuaufbau der Liste übernommener Text löst kein change mehr aus
+      input.addEventListener('blur', commit);
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } });
       const n = counts.get(c.name) || 0;
       const del = el('button', 'btn btn-small btn-danger', t('common.delete'));
       del.type = 'button';
-      del.addEventListener('click', () => confirmAction({
-        title: t('cat.deleteTitle'),
-        text: t('cat.deleteText', { name: c.name, n }),
-        ok: t('common.delete'),
-        danger: true,
-        action: async () => {
-          await saveCategories(catPayload().filter((x) => x.name !== c.name));
-        },
-      }));
+      del.addEventListener('click', async () => {
+        // Eben noch umbenannt? Erst speichern lassen, dann mit dem neuen Namen fragen
+        await state.saveChain;
+        const cat = categories()[i];
+        if (!cat || $('confirmDialog').open) return;
+        confirmAction({
+          title: t('cat.deleteTitle'),
+          text: t('cat.deleteText', { name: cat.name, n }),
+          ok: t('common.delete'),
+          danger: true,
+          action: () => saveCategories((list) => list.filter((x) => x.name !== cat.name)),
+        });
+      });
       li.append(sw, input, el('span', 'count', t('count.projects', { n })), del);
       return li;
     }) : [el('li', 'empty-row', t('cat.empty'))]));
+    if (keep) keep();
 
     if (!state.newCatColor || cats.some((c) => c.color === state.newCatColor)) state.newCatColor = nextFreeColor();
     buildSwatches($('catNewColors'), state.newCatColor, (color) => { state.newCatColor = color; });
+  }
+
+  // Fokus und angefangener Name überstehen das Neuzeichnen der Kategorienliste
+  function catEditFocus() {
+    const list = $('catEditList');
+    const a = document.activeElement;
+    const li = a && a.closest('#catEditList > li');
+    if (!li) return null;
+    const row = [...list.children].indexOf(li);
+    const fields = (x) => [...x.querySelectorAll('button, input')];
+    const n = fields(li).indexOf(a);
+    const edit = a.matches('input') && { value: a.value, from: a.selectionStart, to: a.selectionEnd };
+    return () => {
+      const target = list.children[row] && fields(list.children[row])[n];
+      if (!target) return;
+      if (edit) {
+        target.value = edit.value;
+        target.setSelectionRange(edit.from, edit.to);
+      }
+      target.focus({ preventScroll: true });
+    };
   }
 
   async function addRoot(e) {
@@ -2092,8 +2481,7 @@
     const path = $('rootInput').value.trim();
     if (!path) { $('rootError').textContent = t('path.need'); return; }
     try {
-      const res = await api('PUT', '/api/settings/scanroots', { scanRoots: [...(state.settings.scanRoots || []), path] });
-      state.settings = res.settings;
+      await saveRoots((roots) => [...roots, path]);
       $('rootInput').value = '';
       $('rootError').textContent = '';
       await load();
@@ -2109,7 +2497,7 @@
     const name = $('catNewName').value.trim();
     if (!name) { $('catEditError').textContent = t('cat.needName'); return; }
     try {
-      await saveCategories([...catPayload(), { name, color: state.newCatColor }]);
+      await saveCategories((list) => [...list, { name, color: state.newCatColor }]);
       $('catNewName').value = '';
       $('catEditError').textContent = '';
       state.newCatColor = nextFreeColor();
@@ -2154,6 +2542,7 @@
 
   // ------------------------------------------------------------ Ereignisse
   function bind() {
+    watchPointer();
     // Höhe der Kopfzeile für die klebende Seitenleiste
     const topbar = document.querySelector('.topbar');
     const setTop = () => document.documentElement.style.setProperty('--topbar-h', `${topbar.offsetHeight}px`);
@@ -2204,6 +2593,9 @@
     $('manageCats').addEventListener('click', openSettings);
 
     $('exportBtn').addEventListener('click', exportData);
+    // Den Datenordner öffnen kann nur die App
+    for (const n of document.querySelectorAll('[data-app-only]')) n.hidden = !TAURI;
+    for (const id of ['openData', 'welcomeOpenData']) $(id).addEventListener('click', openDataDir);
     $('importBtn').addEventListener('click', () => { state.importErr = 'dataError'; $('importFile').click(); });
 
     // Ersteinrichtung
@@ -2232,6 +2624,7 @@
       applyStaticTexts();
       render();
       renderSettings();
+      renderOrphans();
       if (state.current) { updatePanelMeta(); renderCatSel(); renderSegments(); renderDeadlineHint(); renderNotesCount(); renderLinks(); }
       if ($('welcomeDialog').open) renderWelcome();
     });
@@ -2258,6 +2651,7 @@
       let downOnBackdrop = false;
       d.addEventListener('mousedown', (e) => { downOnBackdrop = e.target === d; });
       d.addEventListener('click', (e) => {
+        if (d === $('confirmDialog') && state.confirmBusy) return;
         if (e.target === d && downOnBackdrop) d.close();
         const c = e.target.closest('[data-close]');
         if (c && d.contains(c)) d.close();
@@ -2277,8 +2671,11 @@
       });
     }
 
-    $('newForm').addEventListener('submit', createProject);
-    $('newName').addEventListener('input', () => setNewError(''));
+    $('newForm').addEventListener('submit', (e) => { e.preventDefault(); createProject(); });
+    $('newOldKeep').addEventListener('click', () => createProject('keep'));
+    $('newOldDiscard').addEventListener('click', () => createProject('discard'));
+    $('newName').addEventListener('input', () => { setNewError(''); $('newOld').hidden = true; });
+    $('newRoot').addEventListener('change', () => { $('newOld').hidden = true; });
     $('addForm').addEventListener('submit', submitAdd);
     $('addForm').addEventListener('change', (e) => {
       if (e.target.name === 'addMode') {
@@ -2292,7 +2689,11 @@
     $('catNewForm').addEventListener('submit', addCategoryFromSettings);
     $('confirmForm').addEventListener('submit', runConfirm);
     $('confirmCancel').addEventListener('click', () => $('confirmDialog').close());
-    $('confirmDialog').addEventListener('close', () => { state.confirmAction = null; });
+    // close kommt verzögert: Ist der Dialog schon wieder offen, gehört die Aktion zur neuen Frage
+    $('confirmDialog').addEventListener('close', () => { if (!$('confirmDialog').open) state.confirmAction = null; });
+    const stayOpen = (e) => { if (state.confirmBusy) e.preventDefault(); };
+    $('confirmDialog').addEventListener('cancel', stayOpen);
+    $('confirmDialog').addEventListener('keydown', (e) => { if (e.key === 'Escape') stayOpen(e); });
 
     $('grid').addEventListener('click', (e) => {
       if (e.target.closest('.todo-zone')) return;     // To-do-Liste regelt ihre Klicks selbst
@@ -2339,7 +2740,7 @@
     $('desc').addEventListener('input', (e) => {
       state.draft.description = e.target.value.replace(/[\r\n\t]+/g, ' ');
       renderDescCount();
-      changed();
+      changed(true);
     });
     $('catSel').addEventListener('change', (e) => {
       const v = e.target.value;
@@ -2368,7 +2769,7 @@
     $('notes').addEventListener('input', (e) => {
       state.draft.notes = e.target.value;
       renderNotesCount();
-      changed();
+      changed(true);
     });
     $('linkForm').addEventListener('submit', addLink);
     $('linkForm').addEventListener('input', () => {
@@ -2452,30 +2853,61 @@
     // In der App: Beim Schließen hält Rust das Fenster offen, bis hier gespeichert ist (main.rs, CloseGuard).
     // Erst wenn das Zuhören steht, meldet sich die Oberfläche an (close_guard); sonst schließt das Fenster sofort.
     if (TAURI && window.__TAURI__.event) {
-      window.__TAURI__.event.listen('projectdeck://close-requested', async () => {
-        commitPendingEdit();
-        try { await flushSave(); } catch { /* Fehler zeigt save() selbst an */ }
-        TAURI.invoke('close_ready').catch(() => {});
-      }).then(() => TAURI.invoke('close_guard')).catch(() => {});
+      window.__TAURI__.event.listen('projectdeck://close-requested', closeWindow).then(() => TAURI.invoke('close_guard')).catch(() => {});
     }
 
     // Speichern nicht verlieren, wenn das Fenster geschlossen wird (Browser; in der App siehe oben)
     window.addEventListener('pagehide', () => {
       commitPendingEdit();
-      if (state.saveTimer === null || !state.current) return;
-      clearTimeout(state.saveTimer);
-      state.saveTimer = null;
-      if (TAURI || DEMO) { api('PUT', '/api/project', { id: state.current, ...cloneMeta(state.draft) }).catch(() => {}); return; }
-      fetch('/api/project', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: state.current, ...cloneMeta(state.draft) }),
-        keepalive: true,
-      }).catch(() => {});
+      if (state.saveTimer !== null && state.current && state.draft) {
+        clearTimeout(state.saveTimer);
+        state.saveTimer = null;
+        state.unsaved.set(state.current, { ...state.unsaved.get(state.current), ...cloneMeta(state.draft) });
+      }
+      for (const [id, fields] of state.unsaved) {
+        if (TAURI || DEMO) { api('PUT', '/api/project', { id, ...fields }).catch(() => {}); continue; }
+        fetch('/api/project', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, ...fields }),
+          keepalive: true,
+        }).catch(() => {});
+      }
     });
+    // Klappt das Speichern gerade nicht, fragt der Browser vor dem Schließen nach
+    window.addEventListener('beforeunload', (e) => { if (!TAURI && state.saveTrouble && state.unsaved.size) e.preventDefault(); });
 
     // Relative Zeitangaben aktuell halten
     setInterval(() => { render(); if (state.current) updatePanelMeta(); }, 60000);
+  }
+
+  // ------------------------------------------------------------ Fenster schließen (nur in der App)
+  async function closeWindow() {
+    // Ab jetzt entscheidet die Oberfläche; ohne diese Antwort schließt Rust nach kurzer Zeit selbst
+    TAURI.invoke('close_ack').catch(() => {});
+    if (state.closing) return;
+    state.closing = true;
+    let done = false;
+    try {
+      await Promise.race([
+        saveAll().then(() => { done = true; }),
+        new Promise((resolve) => { setTimeout(resolve, CLOSE_WAIT); }),
+      ]);
+    } catch { /* dann ist done false */ }
+    state.closing = false;
+    const close = () => TAURI.invoke('close_ready');
+    const names = unsavedNames();
+    // Läuft gerade eine bestätigte Aktion (z. B. ein Update), ist kein Platz für eine Frage
+    if ((done && !names.length) || state.confirmBusy) { close().catch(() => {}); return; }
+    if ($('confirmDialog').open) $('confirmDialog').close();
+    confirmAction({
+      title: t('close.title'),
+      text: names.length ? t('close.text', { names: names.join(', ') }) : t('close.textBusy'),
+      ok: t('close.ok'),
+      cancel: t('close.stay'),
+      danger: true,
+      action: close,
+    });
   }
 
   // ------------------------------------------------------------ Updates (nur in der App)
@@ -2498,6 +2930,10 @@
       text: t('update.text', { version: info.version }),
       ok: t('update.ok'),
       action: async () => {
+        // Danach startet das Programm neu
+        await saveAll();
+        const names = unsavedNames();
+        if (names.length) throw new Error(t('update.unsaved', { names: names.join(', ') }));
         toast(t('update.installing'), 'info', 10000);
         await TAURI.invoke('update_install');
       },

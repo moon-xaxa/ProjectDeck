@@ -243,6 +243,13 @@
       <input id="newName" type="text" maxlength="100" autocomplete="off" spellcheck="false"
              data-i18n-ph="new.namePh" placeholder="z. B. Website Relaunch" aria-describedby="newError">
       <p id="newError" class="dialog-error" aria-live="polite"></p>
+      <div id="newOld" class="welcome-suggest" role="alert" hidden>
+        <p id="newOldText" class="dialog-text"></p>
+        <div class="set-actions">
+          <button type="button" id="newOldKeep" class="btn btn-accent" data-i18n="new.oldKeep">Alte Angaben übernehmen</button>
+          <button type="button" id="newOldDiscard" class="btn" data-i18n="new.oldDiscard">Neu anfangen</button>
+        </div>
+      </div>
       <div class="dialog-actions">
         <button type="button" class="btn" data-close data-i18n="common.cancel">Abbrechen</button>
         <button type="submit" id="newSubmit" class="btn btn-accent" data-i18n="common.create">Anlegen</button>
@@ -339,6 +346,13 @@
           <ul id="manualList" class="set-list"></ul>
         </section>
 
+        <section id="orphanSection" class="settings-section" hidden>
+          <h3 data-i18n="orphan.title">Angaben ohne Ordner</h3>
+          <p class="hint" data-i18n="orphan.hint">Notizen, To-dos usw. zu Ordnern, die es nicht mehr gibt. Umbenannte Ordner erkennt ProjectDeck meist selbst; was übrig bleibt, lässt sich hier einem Projekt zuordnen oder löschen.</p>
+          <ul id="orphanList" class="set-list orphan-list"></ul>
+          <p id="orphanError" class="dialog-error" aria-live="polite"></p>
+        </section>
+
         <section class="settings-section">
           <h3 data-i18n="settings.cats">Kategorien</h3>
           <ul id="catEditList" class="set-list cat-edit-list"></ul>
@@ -357,8 +371,10 @@
           <div class="set-actions">
             <button type="button" id="exportBtn" class="btn" data-i18n="settings.export">Exportieren …</button>
             <button type="button" id="importBtn" class="btn" data-i18n="settings.import">Importieren …</button>
+            <button type="button" id="openData" class="btn" data-app-only hidden data-i18n="settings.openData">Datenordner öffnen</button>
             <input type="file" id="importFile" accept=".json,application/json" hidden>
           </div>
+          <p class="hint" data-app-only hidden data-i18n="settings.autoHint">Zusätzlich sichert ProjectDeck den Stand jedes Tages, an dem du etwas änderst, als dashboard.auto-….json im Datenordner (die letzten 7). Dort liegt auch das Protokoll server.log.</p>
           <p id="dataError" class="dialog-error" aria-live="polite"></p>
         </section>
 
@@ -378,6 +394,10 @@
     <form id="welcomeForm" method="dialog" novalidate>
       <h2 id="welcomeTitle" data-i18n="welcome.title">Willkommen bei ProjectDeck</h2>
       <p class="dialog-text" data-i18n="welcome.text">Wo liegen deine Projekte? Jeder Unterordner des gewählten Ordners erscheint als Projekt. Weitere Ordner kannst du später in den Einstellungen hinzufügen.</p>
+      <div id="welcomeBroken" class="welcome-suggest welcome-broken" role="alert" hidden>
+        <p id="welcomeBrokenText" class="dialog-text"></p>
+        <div data-app-only hidden><button type="button" id="welcomeOpenData" class="btn" data-i18n="settings.openData">Datenordner öffnen</button></div>
+      </div>
       <div id="welcomeSuggest" class="welcome-suggest">
         <span class="dialog-label" data-i18n="welcome.suggested">Vorschlag</span>
         <p class="welcome-path"><span id="welcomeSuggestPath" class="set-path"></span> <span id="welcomeSuggestCount" class="hint"></span></p>

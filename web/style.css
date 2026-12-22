@@ -825,6 +825,14 @@ textarea {
 }
 .set-list .set-path { flex: 1; min-width: 0; font: 12.5px/1.5 var(--mono); color: #d4ccc0; word-break: break-all; }
 .set-list .empty-row { color: var(--muted); font-size: 14px; background: none; border: 0; padding: 0; min-height: 0; }
+.orphan-list li { flex-wrap: wrap; }
+.orphan-info { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.orphan-list .set-path { flex: none; }
+.orphan-name { font-weight: 600; overflow-wrap: anywhere; }
+.orphan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.orphan-actions .select { width: auto; max-width: 220px; height: 32px; }
+.welcome-broken { border-color: rgba(239, 91, 60, .45); }
+.welcome-broken .dialog-text { overflow-wrap: anywhere; }
 .cat-edit-list li { flex-wrap: wrap; }
 .cat-edit-list input[type="text"] { flex: 1 1 160px; height: 32px; }
 .cat-edit-list .count { color: var(--muted); font-size: 12.5px; white-space: nowrap; }

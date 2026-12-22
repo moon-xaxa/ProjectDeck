@@ -36,6 +36,7 @@
       ],
       hidden: ['Alte Spiele', 'Spiele aus der Schulzeit'],
       missing: ['Musik-Projekt', 'Liegt auf dem USB-Stick'],
+      orphan: ['Blog-Entwurf', 'Ordner wurde gelöscht, die Notizen sind noch da', 'Themenliste für die ersten Beiträge'],
       link: 'Entwurf',
       // To-dos je Projekt (Index wie oben): [Text, erledigt]
       todos: {
@@ -61,6 +62,7 @@
       ],
       hidden: ['Old games', 'Games from school days'],
       missing: ['Music project', 'Lives on the USB drive'],
+      orphan: ['Blog draft', 'Folder was deleted, the notes are still here', 'Topics for the first posts'],
       link: 'Draft',
       todos: {
         0: [['Add a radar map', false], ['Draw night icons', false], ['Detect location automatically', true], ['Save settings', true]],
@@ -129,6 +131,13 @@
     settings.manualPaths.push(missing.path);
     projects.push(missing);
 
+    let orphans = [{ path: join(root, L.orphan[0]), description: L.orphan[1], notes: L.orphan[2], todos: [], links: [] }];
+    const findOrphan = (path) => {
+      const o = orphans.find((x) => same(x.path, path));
+      if (!o) throw new DemoError(404, 'orphan_not_found');
+      return o;
+    };
+
     const find = (id) => {
       const p = projects.find((x) => same(x.id, id));
       if (!p) throw new DemoError(404, 'project_not_found');
@@ -175,7 +184,7 @@
       for (const c of b.categories) {
         const name = String(c.name || '').trim();
         if (!name || name.length > 40) throw new DemoError(400, 'category_name_length', { max: 40 });
-        if (/^(alle|ohne kategorie)$/i.test(name)) throw new DemoError(400, 'category_reserved', { name });
+        if (/^(alle|ohne kategorie|all|no category)$/i.test(name)) throw new DemoError(400, 'category_reserved', { name });
         if (!PALETTE.includes(c.color)) throw new DemoError(400, 'category_color_invalid');
         if (list.some((x) => x.name.toLowerCase() === name.toLowerCase())) throw new DemoError(409, 'category_exists', { name });
         list.push({ name, color: c.color });
@@ -265,6 +274,27 @@
           Object.assign(p, { id: full, path: full, name: leaf(full), missing: false, lastModified: now2() });
           return view(p);
         }
+        case 'GET /api/orphans': return {
+          orphans: orphans.map((o) => ({
+            path: o.path, name: leaf(o.path), parentExists: true, description: o.description,
+            hasNotes: Boolean(o.notes), todos: o.todos.length, links: o.links.length,
+          })),
+        };
+        case 'POST /api/orphans/assign': {
+          const o = findOrphan(b.from);
+          const p = find(b.to);
+          p.notes = [p.notes, p.description && o.description, o.notes].filter(Boolean).join('\n\n');
+          p.description = p.description || o.description;
+          p.todos = [...o.todos, ...p.todos];
+          p.links = [...p.links, ...o.links];
+          orphans = orphans.filter((x) => x !== o);
+          return view(p);
+        }
+        case 'POST /api/orphans/delete': {
+          const o = findOrphan(b.path);
+          orphans = orphans.filter((x) => x !== o);
+          return { ok: true, path: o.path };
+        }
         case 'PUT /api/settings/scanroots': {
           if (!Array.isArray(b.scanRoots)) throw new DemoError(400, 'scanroots_not_list');
           const next = [];
@@ -291,6 +321,7 @@
               deadline: p.deadline, notes: p.notes, links: p.links, todos: p.todos, start: p.start }])) },
         };
         case 'POST /api/open':
+        case 'POST /api/open-data':
         case 'POST /api/pick-folder':
         case 'POST /api/import':
           throw new DemoError(400, 'demo_unavailable');
