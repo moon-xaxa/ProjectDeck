@@ -7,7 +7,7 @@
 <p align="center">
   All your project folders at a glance: status, deadlines, notes, links and to-dos,<br>
   and one click to open a project in the file manager, VS Code or its start script.<br>
-  For Windows, macOS and Linux. Small (about 4 MB), fast, fully offline.
+  For Windows, macOS and Linux. Small, fast, and all your data stays on your computer.
 </p>
 
 <p align="center">
@@ -28,7 +28,9 @@ Get the installer for your system from the [latest release](https://github.com/m
 | Windows 10/11 | `ProjectDeck_x.y.z_x64-setup.exe` (recommended) or `ProjectDeck_x.y.z_x64_en-US.msi` |
 | macOS, Apple Silicon (M1 and later) | `ProjectDeck_x.y.z_aarch64.dmg` |
 | macOS, Intel | `ProjectDeck_x.y.z_x64.dmg` |
-| Linux (x86-64) | `ProjectDeck_x.y.z_amd64.AppImage` (any distribution), `_amd64.deb` (Debian, Ubuntu) or `ProjectDeck-x.y.z-1.x86_64.rpm` (Fedora, openSUSE) |
+| Linux (x86-64) | `ProjectDeck_x.y.z_amd64.AppImage` (any distribution, about 80 MB because it brings everything along), `_amd64.deb` (Debian, Ubuntu) or `ProjectDeck-x.y.z-1.x86_64.rpm` (Fedora, openSUSE) |
+
+The other installers are about 3 to 4 MB.
 
 ProjectDeck updates itself: at startup it checks for a new release and asks before installing it.
 
@@ -57,7 +59,11 @@ warn you the first time you open it. This is expected.
   (`.bat`, `.ps1`, `.exe`, `.sh`, `.command`, `.app`, `index.html` …) or a web address.
 - **Search** with `/` or `Ctrl+K` (`⌘ K` on macOS) across names, descriptions, categories, notes, to-dos and paths.
 - **Hide** projects without touching their folders; **delete** a scanned project, which moves its folder to
-  the trash.
+  the trash. Personal folders such as Documents or Desktop, and folders that contain another scan folder,
+  can't be deleted this way.
+- **Renamed folders** keep their notes, to-dos and other details: ProjectDeck recognizes a folder that was renamed
+  or moved within your scan folders on the same drive. If it can't (another drive, FAT/exFAT), assign the details to
+  a project under Settings → Details without a folder.
 - **Backup:** export all your data to a JSON file and import it again (Settings → Data).
 - **English and German**, following your system language; switch it in Settings.
 
@@ -78,8 +84,12 @@ Your settings and project details are stored in one file, `dashboard.json`, in:
 | Linux | `~/.local/share/io.github.moon-xaxa.projectdeck/` |
 
 Before an import, the previous file is kept as `dashboard.json.vor-import-<time>` (the last five are kept).
-If the file is ever damaged, it is set aside as `dashboard.json.bak-<time>` and ProjectDeck starts fresh.
-The same folder holds a small log, `server.log`.
+On every day you change something, the previous state is kept as `dashboard.auto-<day>.json` (the last seven are
+kept); you can import these files. If the file is ever damaged, it is set aside as `dashboard.json.bak-<time>`,
+and ProjectDeck tells you so and starts fresh. The same folder holds a small log, `server.log`.
+**Settings → Data → Open data folder** takes you there.
+
+A backup from one operating system can't be imported on another, because the folder paths don't match.
 
 The only network access is the update check against this GitHub repository.
 
@@ -110,7 +120,7 @@ The user interface in `web/` is plain HTML, CSS and JavaScript with no build ste
 | `web/` | user interface (HTML, CSS, JavaScript), translations in `web/i18n/`, demo data in `web/demo.js` |
 | `assets/` | app icon (`icon.svg`) and the PNG/ICO sizes made from it |
 | `docs/` | API description and README screenshots |
-| `tests/` | reference tests of the API (`api-test.mjs`, `golden/`) and the UI test of the real app (`e2e/`) |
+| `tests/` | reference tests of the API (`api-test.mjs`, `golden/`), tests of the interface in a browser (`ui/`) and the UI test of the real app (`e2e/`) |
 | `legacy/` | the older Windows-only version (see below) |
 | `.github/workflows/` | CI, UI test and release builds |
 
@@ -122,7 +132,11 @@ cargo test -p projectdeck-core
 cargo build -p projectdeck-core --features dev-server --bin api-server
 cd ..
 node tests/api-test.mjs --rust     # reference tests against the Rust backend (Windows only)
+npm ci --prefix tests/e2e
+node tests/ui/run.mjs              # interface tests in headless Chrome with made-up data
 ```
+
+To watch the interface tests, start any local web server in the project folder and open `/tests/ui/`.
 
 The UI test of the real app (`tests/e2e/`) runs in CI on Windows and Linux. Do not run it on your own
 computer: it deletes the app's data folder.
@@ -145,7 +159,7 @@ window; `install.ps1` creates a desktop shortcut). It serves as the reference fo
 
 **ProjectDeck** zeigt alle Projektordner als Karten mit Status, Priorität, Deadline, Notizen, Links und
 To-dos und öffnet ein Projekt mit einem Klick im Explorer/Finder, in VS Code oder über sein Startskript.
-Für Windows, macOS und Linux, klein (etwa 4 MB) und komplett offline.
+Für Windows, macOS und Linux, klein und schnell; alle Daten bleiben auf deinem Rechner.
 
 **Herunterladen:** Den Installer für dein System gibt es beim
 [neuesten Release](https://github.com/moon-xaxa/ProjectDeck/releases/latest) (Tabelle oben unter
@@ -164,4 +178,8 @@ Die Sprache folgt dem System und lässt sich unter Zahnrad → Einstellungen →
 
 **Daten:** Alles bleibt auf deinem Rechner, in der Datei `dashboard.json` im oben unter
 [Your data](#your-data) genannten Ordner. Sichern und Wiederherstellen über Zahnrad → Einstellungen → Daten.
-Projektordner werden nur gelesen; in den Papierkorb kommt ein Ordner nur, wenn du ein Projekt ausdrücklich löschst.
+Zusätzlich sichert ProjectDeck den Stand jedes Tages, an dem du etwas änderst (`dashboard.auto-<Tag>.json`, die letzten
+sieben). Ins Internet geht es nur, um nach Updates zu sehen. Projektordner werden nur gelesen; in den Papierkorb kommt ein Ordner nur, wenn du ein Projekt ausdrücklich löschst.
+
+**Umbenannte Ordner** behalten ihre Angaben, solange sie auf demselben Laufwerk in einem Scan-Ordner bleiben. Was
+sich nicht wiederfinden lässt, steht unter Einstellungen → Angaben ohne Ordner und lässt sich dort zuordnen.

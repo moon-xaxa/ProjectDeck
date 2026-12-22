@@ -115,12 +115,16 @@ Antwort:
 `scan_root_unreadable`; Texte unter `warn.<code>`). `firstRun` ist `true`, solange noch nichts
 gespeichert wurde; dann zeigt das Fenster die Ersteinrichtung.
 
+Zwei Felder gibt es nur, wenn etwas zu melden ist: `brokenFile` (Text, nur mit `firstRun`) nennt die beiseitegelegte
+beschädigte Datei; `moved` (Liste aus `{ from, to }`, nur Rust-Backend) nennt Ordner, die seit dem Programmstart
+als umbenannt erkannt wurden.
+
 ### Projekte ändern
 
 | Anfrage | Body | Antwort |
 |---|---|---|
 | `PUT /api/project` | `{ id, …Felder }`: nur die mitgeschickten Felder ändern sich (`category`, `description`, `status`, `priority`, `deadline`, `notes`, `links`, `todos`, `start`) | `200` Projekt |
-| `POST /api/projects` | `{ name, root? }`: neuen Ordner im Scan-Ordner `root` anlegen (sonst im ersten) | `201` Projekt |
+| `POST /api/projects` | `{ name, root?, oldData? }`: neuen Ordner im Scan-Ordner `root` anlegen (sonst im ersten) | `201` Projekt |
 | `POST /api/project/hide` | `{ id, hidden: true \| false }` | `200` Projekt |
 | `POST /api/project/delete` | `{ id }`: Ordner in den Papierkorb (nur `scan`-Projekte) | `{ ok, id }` |
 | `POST /api/manual` | `{ path, category?, description? }`: vorhandenen Ordner als Projekt aufnehmen | `201` Projekt |
@@ -130,9 +134,32 @@ gespeichert wurde; dann zeigt das Fenster die Ersteinrichtung.
 `deadline: ""` gilt wie `null`. Beim Startziel darf `value` ein absoluter Pfad sein, wenn er im
 Projektordner liegt; gespeichert wird er relativ. Unter macOS darf das Startziel auch ein App-Paket (`.app`) sein.
 
+Gibt es beim Anlegen noch Angaben von einem früheren Ordner mit demselben Pfad, kommt `409 old_data`. Mit
+`oldData: "keep"` übernimmt das Projekt sie, mit `"discard"` werden sie gelöscht.
+
+Nicht löschbar (`403 delete_protected`) sind Systemordner, der Benutzerordner, die persönlichen Ordner direkt darin
+(Dokumente, Desktop, Downloads, AppData, OneDrive …) und Ordner, in denen ein Scan-Ordner oder der Datenordner liegt.
+
 Löschen prüft unter Windows vorher, ob das Laufwerk einen Papierkorb hat und der Ordner hineinpasst
 (sonst `409 recycle_off` bzw. `recycle_too_big`; USB-Sticks und Netzlaufwerke haben keinen), und auf allen
 Systemen, ob Dateien darin geöffnet sind (`409 folder_in_use`).
+
+### Angaben ohne Ordner
+
+Nur Rust-Backend. Angaben hängen am Pfad des Ordners. Zusätzlich merkt sich jedes Projekt die Kennung seines Ordners
+im Dateisystem (`folderId`: Nummer plus Erstelldatum; NTFS, APFS, ext4 usw., nicht FAT/exFAT und Netzlaufwerke).
+Verschwindet ein Ordner und taucht dieselbe Kennung bei einem Projekt ohne eigene Angaben in einem Scan-Ordner auf,
+ziehen die Angaben beim nächsten `GET /api/projects` um. Was übrig bleibt, listen diese Endpunkte:
+
+| Anfrage | Body | Antwort |
+|---|---|---|
+| `GET /api/orphans` | – | `{ orphans: [{ path, name, parentExists, description, hasNotes, todos, links }] }` (`todos`, `links`: Anzahl) |
+| `POST /api/orphans/assign` | `{ from, to }`: Angaben zu `from` dem Projekt `to` geben | `200` Projekt |
+| `POST /api/orphans/delete` | `{ path }`: Angaben endgültig löschen | `{ ok, path }` |
+
+`parentExists: false` heißt, dass schon der übergeordnete Ordner fehlt (z. B. Laufwerk nicht angeschlossen).
+Hat das Zielprojekt schon Angaben, werden Notizen, To-dos und Links zusammengeführt; bei den übrigen Feldern gilt der
+Wert des Zielprojekts, sofern es einen eigenen hat.
 
 ### Einstellungen ändern
 
@@ -142,7 +169,11 @@ Systemen, ob Dateien darin geöffnet sind (`409 folder_in_use`).
 | `PUT /api/settings/categories` | `{ categories: [{ name, color, from? }] }`: vollständige neue Liste; `from` = bisheriger Name beim Umbenennen | `{ settings, changedProjects }` |
 
 Kategorien, die in der neuen Liste fehlen, werden gelöscht; ihre Projekte haben danach keine Kategorie.
-Die Namen „Alle“ und „Ohne Kategorie“ sind reserviert.
+Die Namen „Alle“, „Ohne Kategorie“, „All“ und „No category“ sind reserviert.
+
+Nicht erlaubt als Scan-Ordner oder Projekt sind ganze Laufwerke (`path_is_drive`), Systemordner (`path_system`) und
+Ordner, deren Unterordner ganze Benutzerordner, Laufwerke oder Programme sind, z. B. `C:\Users`, `/Users`, `/home`
+(`path_too_wide`). Ein Ordner darin, auch der eigene Benutzerordner, ist erlaubt.
 
 ### Öffnen und Auswählen
 
@@ -152,12 +183,15 @@ Die Namen „Alle“ und „Ohne Kategorie“ sind reserviert.
 | `GET /api/start-candidates?id=…` | – | `{ candidates: ["start.bat", "scripts\\run.ps1"] }` |
 | `POST /api/pick-folder` | `{ initial? }` | `{ path }`, `null` bei Abbruch |
 | `POST /api/export-file` | `{ name }` | nur Rust-Backend: Sicherung über „Speichern unter“ ablegen; `{ path }`, `null` bei Abbruch |
+| `POST /api/open-data` | `{}` | nur Rust-Backend: Datenordner im Dateimanager öffnen; `{ ok }` |
 
 `open` führt nur aus, was im Projekt gespeichert ist: das Startziel bzw. einen gespeicherten Link,
 nie einen Pfad oder eine Adresse aus der Anfrage. Startkandidaten werden im Projektordner und in
 `scripts` und `bin` gesucht (höchstens 20): unter Windows `*.bat`, `*.cmd`, `*.ps1`, `*.lnk`, `*.exe`,
 unter macOS `*.command`, `*.sh`, `*.app`, unter Linux `*.sh`, `*.desktop` und ausführbare Dateien,
 überall außerdem `index.html`.
+Unter Windows starten `.ps1`-Skripte mit dem Projektordner als Arbeitsordner, `.bat`, `.cmd`, `.exe` und andere
+Dateien mit dem Ordner, in dem sie liegen (wie beim Doppelklick im Explorer).
 `pick-folder` öffnet den Ordner-Dialog des Systems und wartet, bis er geschlossen ist.
 
 ### Sichern und Wiederherstellen
@@ -171,7 +205,9 @@ Der Import ersetzt alle Daten. Vorher wird die bisherige Datei als
 `dashboard.json.vor-import-<Zeit>` im selben Ordner gesichert (`backup` nennt den Namen; die letzten fünf bleiben).
 Als `app` gilt auch `"projekt-dashboard"` (Sicherungen von vor der Umbenennung).
 Unbekannte Felder und ungültige Einträge fallen weg. Eine Datei aus einer neueren Version
-(`data.version` größer als 2) wird abgelehnt (`import_too_new`).
+(`data.version` größer als 2) wird abgelehnt (`import_too_new`), ebenso eine Sicherung, deren Pfade alle zu einem
+anderen Betriebssystem gehören (`import_other_system`), und eine mit mehr Angaben, als `PUT /api/project` annimmt
+(`import_limits`). Dabei ändert sich nichts.
 
 ## Gespeicherte Daten
 
@@ -190,7 +226,11 @@ weitere Systeme im [README](../README.md#your-data)), bei `legacy/server.ps1` in
 ```
 
 Ist die Datei kaputt, wird sie als `dashboard.json.bak-<Zeit>` beiseitegelegt und das Dashboard
-startet leer (mit Ersteinrichtung).
+startet leer (mit Ersteinrichtung). Lässt sie sich nur gerade nicht lesen (z. B. gesperrt), kommt nach einer halben
+Sekunde `500 data_unreadable`, und nichts wird überschrieben.
+
+Vor dem ersten Speichern eines Tages wird der bisherige Stand als `dashboard.auto-<Tag>.json` kopiert (die letzten sieben
+bleiben). Diese Dateien lassen sich importieren.
 
 ## Referenztests
 
@@ -206,10 +246,13 @@ Größenprüfung, aber ohne Selbstbeenden) und zeigt keine Dialoge (`pick-folder
 
 Das Skript läuft nur unter Windows (die Referenz enthält Windows-Pfade). Es legt Testordner im
 Temp-Verzeichnis an, startet `legacy/server.ps1` bzw. den Testserver auf Port 8798 mit eigenem
-Datenordner und spielt 126 Fälle der Reihe nach durch. Pfade und Zeiten werden in den Antworten
+Datenordner und spielt 140 Fälle der Reihe nach durch. Pfade und Zeiten werden in den Antworten
 durch Platzhalter (`<TMP>`, `<ZEIT>`) ersetzt, damit die Referenz auf jedem Rechner gleich ist.
 Nicht abgedeckt sind Abläufe, die Fenster öffnen oder Dateien löschen: `pick-folder`, erfolgreiches
 `open` und erfolgreiches Löschen.
+
+Was nur das Rust-Backend kann (umbenannte Ordner, Angaben ohne Ordner) und die Abläufe auf macOS und Linux prüfen
+die Rust-Tests in [`app/core/tests/api.rs`](../app/core/tests/api.rs).
 
 Das Rust-Backend muss dieselbe Referenz bestehen. Die Referenz schreibt nur der PowerShell-Server
 (`--update` geht nicht zusammen mit `--rust`).
@@ -234,9 +277,11 @@ Text = deutsche Übersetzung im Fenster; `{name}` steht für einen Wert aus `par
 | `category_unknown` | 400 | `name` | Die Kategorie »{name}« gibt es nicht. |
 | `content_type` | 415 | – | Ungültige Anfrage (Content-Type muss application/json sein). |
 | `create_failed` | 500 | `detail` | Der Ordner konnte nicht angelegt werden: {detail} |
+| `data_unreadable` | 500 | `detail` | Die Datendatei lässt sich gerade nicht lesen, vielleicht benutzt sie ein anderes Programm ({detail}). Es wurde nichts geändert. |
 | `delete_failed` | 500 | `detail` | Der Ordner konnte nicht in den Papierkorb verschoben werden: {detail} |
 | `delete_manual` | 403 | – | Manuell hinzugefügte Projekte werden nicht gelöscht, nur aus dem Dashboard entfernt. |
 | `delete_probe_failed` | 500 | `name` | Interner Fehler: Der Ordner heißt jetzt »{name}«. Bitte im Explorer zurückbenennen. |
+| `delete_protected` | 403 | – | Dieser Ordner ist geschützt: Er enthält persönliche Dateien, Systemdateien oder einen anderen Scan-Ordner. Bei Bedarf bitte selbst außerhalb von ProjectDeck löschen. |
 | `delete_self` | 403 | – | Das Dashboard kann sich nicht selbst löschen. |
 | `delete_still_there` | 500 | – | Der Ordner ist noch vorhanden. Bitte im Explorer prüfen. |
 | `desc_not_text` | 400 | – | Die Beschreibung muss Text sein. |
@@ -249,9 +294,11 @@ Text = deutsche Übersetzung im Fenster; `{name}` steht für einen Wert aus `par
 | `forbidden_origin` | 403 | – | Anfrage von fremder Herkunft abgelehnt. |
 | `hidden_not_bool` | 400 | – | Ungültige Anfrage („hidden“ muss true oder false sein). |
 | `import_invalid` | 400 | – | Die Datei enthält keine Dashboard-Daten. |
+| `import_limits` | 400 | `path` | Die Angaben zu »{path}« sind zu umfangreich (höchstens 200 To-dos, 30 Links und 20.000 Zeichen Notizen). Es wurde nichts geändert. |
+| `import_other_system` | 400 | – | Die Sicherung stammt von einem anderen Betriebssystem. Ihre Ordnerpfade gibt es hier nicht, deshalb wurde nichts geändert. |
 | `import_too_new` | 400 | `version` | Die Datei stammt aus einer neueren Version des Dashboards (Datenformat {version}). Bitte zuerst das Dashboard aktualisieren. |
 | `import_wrong_app` | 400 | – | Die Datei stammt nicht aus ProjectDeck. |
-| `internal` | 500 | – | Interner Fehler. Details stehen im Protokoll. |
+| `internal` | 500 | – | Interner Fehler. Details stehen im Protokoll (server.log im Datenordner). |
 | `invalid_deadline` | 400 | – | Ungültige Deadline. |
 | `invalid_json` | 400 | – | Ungültige Anfrage (kein gültiges JSON). |
 | `invalid_priority` | 400 | – | Ungültige Priorität. |
@@ -277,13 +324,17 @@ Text = deutsche Übersetzung im Fenster; `{name}` steht für einen Wert aus `par
 | `no_scan_root` | 400 | – | Es ist kein Scan-Ordner eingerichtet. Bitte zuerst in den Einstellungen einen hinzufügen. |
 | `notes_not_text` | 400 | – | Notizen müssen Text sein. |
 | `notes_too_long` | 400 | `max` | Notizen dürfen höchstens 20.000 Zeichen lang sein. |
+| `old_data` | 409 | `name` | Zu „{name}“ gibt es noch Notizen, To-dos oder andere Angaben von einem früheren Ordner. Übernehmen oder löschen und neu anfangen? |
 | `open_folder_missing` | 404 | `path` | Der Ordner wurde nicht gefunden: {path} |
 | `open_target_unknown` | 400 | – | Unbekanntes Ziel. |
+| `orphan_limits` | 409 | – | Zusammen wären die Angaben zu umfangreich (höchstens 200 To-dos, 30 Links und 20.000 Zeichen Notizen). |
+| `orphan_not_found` | 404 | – | Zu diesem Pfad gibt es keine Angaben ohne Ordner mehr. |
 | `path_invalid_chars` | 400 | – | Der Pfad enthält ungültige Zeichen. |
 | `path_is_drive` | 400 | – | Ein ganzes Laufwerk (z. B. C:\) kann nicht hinzugefügt werden. Bitte einen Ordner darin wählen. |
 | `path_not_absolute` | 400 | – | Bitte einen vollständigen Pfad angeben, z. B. D:\Projekte\Mein Projekt. |
 | `path_required` | 400 | – | Bitte einen Pfad eingeben. |
 | `path_system` | 400 | – | Systemordner (Windows, Programme) können nicht hinzugefügt werden. (macOS/Linux: z. B. `/usr`, `/etc`, `/System`) |
+| `path_too_wide` | 400 | – | Dieser Ordner ist zu weit gefasst: Seine Unterordner sind ganze Benutzerordner, Laufwerke oder Programme. Bitte einen Ordner darin wählen. |
 | `project_id_missing` | 400 | – | Projekt-ID fehlt. |
 | `project_invalid` | 400 | – | Ungültiges Projekt. |
 | `project_not_found` | 404 | – | Projekt wurde nicht gefunden. Bitte „Aktualisieren“ klicken. |
