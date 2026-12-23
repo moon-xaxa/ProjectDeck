@@ -1,0 +1,54 @@
+# Entwicklung: Zusammenhänge und Hintergründe
+
+Ergänzt [README](../README.md) (Bauen, Tests) und [API.md](API.md) (Schnittstelle). Hier steht, was sich aus dem Code
+nur mühsam ergibt.
+
+## Wie die Teile zusammenspielen
+
+- `web/app.js` kennt drei Gegenstellen und wählt beim Start: die App (`window.__TAURI__` → Befehl `api`), den
+  Demo-Modus (`web/demo.js`) oder einen lokalen Server über `fetch` (`legacy/server.ps1`, `api-server`).
+- `app/core` enthält alle Endpunkte und kennt Tauri nicht; Dialoge kommen über den Trait `Dialogs`. `app/src-tauri`
+  ergänzt nur Fenster, Dialoge, Updates, Tastenkürzel und das Schließen.
+- Verhalten der Endpunkte ist mehrfach vorhanden: `app/core`, `legacy/server.ps1` und vereinfacht in `web/demo.js`
+  (Grundlage der Oberflächentests).
+
+## Speichern in der Oberfläche
+
+- Jede Änderung läuft über `enqueue()`, eine nach der anderen. Darin nicht auf `load()` oder ein weiteres `enqueue()`
+  warten: Das blockiert sich gegenseitig.
+- Was noch nicht gespeichert ist, steht in `state.unsaved` und wird nach einem Fehler mit wachsendem Abstand erneut
+  versucht. Wer an `enqueue(saveNow)` vorbei speichert, muss überholte Einträge dort selbst entfernen (siehe
+  `saveStart`), sonst überschreibt der alte Wert später den neuen.
+- Neuzeichnen wartet, solange die Maustaste gedrückt ist (`postponed`). Sonst verschwindet der Knopf vor dem Klick.
+
+## Fenster schließen
+
+Beim Schließen endet der Prozess, bevor `pagehide` etwas speichern könnte. Deshalb hält Rust das Fenster offen:
+
+1. Die Oberfläche meldet sich beim Start mit `close_guard` an.
+2. Beim Schließen schickt Rust `projectdeck://close-requested`; die Oberfläche antwortet sofort mit `close_ack`.
+3. Sie speichert alles und ruft `close_ready` auf, bei Fehlern fragt sie vorher nach.
+4. Kommt binnen 3 Sekunden kein `close_ack`, schließt Rust das Fenster selbst.
+
+Mit eingeschaltetem Tastenkürzel wird das Fenster nur versteckt; beendet wird über das Symbol, ⌘Q oder die
+Einstellungen. Unter macOS lassen sich „Beenden“ im Dock und das Abmelden nicht abfangen.
+
+## Daten
+
+- Angaben hängen am Ordnerpfad, dazu kommt `folderId` (Kennung im Dateisystem) für umbenannte Ordner
+  (`app/core/src/folders.rs`).
+- Ein Lesefehler darf nie wie „keine Daten“ behandelt werden, sonst überschreibt das nächste Speichern alles
+  (`read_model` in `app/core/src/lib.rs`).
+- Die Schlüssel `projektDashboard.*` im localStorage tragen absichtlich noch den alten Namen.
+
+## Neuer Fehlercode
+
+Vier Stellen: `ApiError` in `app/core`, `err.<code>` in `web/i18n/de.js` und `web/i18n/en.js`, Tabelle in `docs/API.md`.
+
+## Release
+
+1. Version gleich setzen in `app/Cargo.toml`, `app/package.json`, `app/src-tauri/tauri.conf.json` und den Lock-Dateien.
+2. Ein Tag `v<Version>` startet `release.yml`; der Lauf bricht ab, wenn Tag und Version nicht passen.
+3. Ergebnis ist ein Entwurf. Installer, Signaturen und `latest.json` prüfen, dann veröffentlichen.
+
+Fremde Actions sind auf feste Commits gesetzt, weil im Release-Lauf der Schlüssel für die Update-Signatur liegt.
