@@ -94,7 +94,8 @@ async fn update_install(app: AppHandle, pending: tauri::State<'_, PendingUpdate>
     app.restart()
 }
 
-/// macOS: Nach einem Update startet Tauri das Programm mit `open -g` neu, das Fenster bleibt also hinter allen anderen.
+/// macOS: Nach einem Update startet Tauri das Programm mit `open -g` im Hintergrund neu; das Fenster kann hinter
+/// anderen bleiben.
 /// Daher merkt sich das Programm seine Version; ist es eine andere als beim letzten Start, holt es sich nach vorne.
 /// Das geht über `open`, weil macOS Programmen im Hintergrund das Vordrängeln sonst verweigern kann.
 #[cfg(target_os = "macos")]

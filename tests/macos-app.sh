@@ -22,22 +22,38 @@ stop() {
 }
 trap 'pkill -f "$app/Contents/MacOS/" || true' EXIT
 
-mkdir -p "$data"
-echo '0.0.1' > "$data/last-version"
-start
-ok=
-for _ in $(seq 1 40); do
-  case "$(front)" in *ProjectDeck*) ok=1; break;; esac
-  sleep 0.5
-done
-[ -n "$ok" ] || { echo "FEHLER  nach dem Update nicht vorne, sondern: $(front)"; exit 1; }
-echo 'ok      nach einem Update vorne'
-stop
+is_front() { case "$(front)" in *ProjectDeck*) return 0;; esac; return 1; }
 
-# Gegenprobe: ohne Update bleibt ein Start im Hintergrund auch im Hintergrund
-open -a Finder
-start
-sleep 5
-pgrep -f "$app/Contents/MacOS/" >/dev/null || { echo 'FEHLER  Programm läuft nicht'; exit 1; }
-case "$(front)" in *ProjectDeck*) echo 'FEHLER  drängelt sich ohne Update vor'; exit 1;; esac
-echo 'ok      ohne Update im Hintergrund'
+# Start im Hintergrund, dann sofort den Finder nach vorne: Das Programmgerüst holt sich beim Start selbst einmal nach
+# vorne (hier in der CI erlaubt macOS das, sonst nicht immer). Erfolg: ProjectDeck kommt danach von selbst zurück.
+comes_back() {
+  open -a Finder
+  start
+  for _ in $(seq 1 200); do is_front && break; sleep 0.05; done
+  is_front || { echo 'FEHLER  Programm erscheint nicht'; exit 1; }
+  open -a Finder
+  for _ in $(seq 1 20); do is_front || break; sleep 0.05; done
+  if is_front; then stop; return 2; fi         # Finder kam nicht nach vorne: sagt nichts aus
+  for _ in $(seq 1 20); do
+    if is_front; then stop; return 0; fi
+    sleep 0.25
+  done
+  stop
+  return 1
+}
+
+mkdir -p "$data"
+ok=
+for _ in 1 2 3; do       # kommt der Finder zu spät, zählt der Versuch nicht
+  echo '0.0.1' > "$data/last-version"
+  if comes_back; then ok=1; break; fi
+done
+[ -n "$ok" ] || { echo "FEHLER  nach einem Update nicht vorne, sondern: $(front)"; exit 1; }
+[ "$(cat "$data/last-version")" != '0.0.1' ] || { echo 'FEHLER  Version nicht gemerkt'; exit 1; }
+echo 'ok      nach einem Update vorne'
+
+# Gegenprobe: ohne Update drängelt sich das Programm nicht vor
+code=0
+comes_back || code=$?
+[ "$code" = 1 ] || { echo "FEHLER  Gegenprobe ohne Update (Ergebnis $code)"; exit 1; }
+echo 'ok      ohne Update bleibt der Finder vorne'
