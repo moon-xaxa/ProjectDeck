@@ -1,5 +1,6 @@
 //! Einfaches Protokoll (server.log im Datenordner), wird bei 1 MB nach server.log.1 verschoben.
 
+use crate::util;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
@@ -25,7 +26,7 @@ impl Logger {
             let _ = fs::remove_file(&old);
             let _ = fs::rename(&self.file, &old);
         }
-        let line = format!("{}  {}\n", chrono::Local::now().format("%Y-%m-%d %H:%M:%S"), message);
+        let line = format!("{}  {}\n", util::local_time("%Y-%m-%d %H:%M:%S"), message);
         if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(&self.file) {
             let _ = f.write_all(line.as_bytes());
         }

@@ -20,7 +20,7 @@ dev-server = ["dep:tiny_http"]
 
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff = "1"
 trash = "5"
 open = "5"
 tiny_http = { version = "0.12", optional = true }

@@ -1,13 +1,14 @@
 //! Die Endpunkte. Prüfungen, Reihenfolge und Fehlertexte entsprechen dem PowerShell-Server,
 //! damit die Referenztests (tests/api-test.mjs) für beide gleich ausfallen.
 
-use crate::error::{ApiError, ApiResult};
-use crate::meta::{self, has_dotdot, is_rooted, resolve_start_file, start_key, start_target_exists, stored_meta, Start};
+use crate::error::{bad, ApiError, ApiResult};
+use crate::input;
+use crate::meta::{self, resolve_start_file, start_target_exists, stored_meta};
 use crate::model::{find_in, Category, Model, MAX_CATEGORIES, MAX_MANUAL_PATHS, MAX_SCAN_ROOTS, PALETTE};
 use crate::paths::{self, SEP};
 use crate::platform;
 use crate::projects::{entries, Entry};
-use crate::util::{as_str, field, has_key, is_deadline, is_link_url, is_web_url, now_iso, one_line, ps_str, starts_with_ic, ulen};
+use crate::util::{as_str, field, has_key, is_web_url, now_iso, one_line, ps_str, starts_with_ic, ulen};
 use crate::{Api, Request, Response, MAX_BODY_BYTES, MAX_IMPORT_BYTES};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -17,10 +18,6 @@ static NULL: Value = Value::Null;
 
 /// Heißen in der Seitenleiste schon so (Deutsch und Englisch)
 const RESERVED_CATEGORIES: [&str; 4] = ["Alle", "Ohne Kategorie", "All", "No category"];
-
-fn bad(code: &'static str, msg: &str) -> ApiError {
-    ApiError::new(400, code, msg)
-}
 
 /// Alle Pfade der Sicherung haben die Schreibweise eines anderen Systems (z. B. Windows-Sicherung auf dem Mac)
 fn from_other_system(data: &Value) -> bool {
@@ -182,239 +179,12 @@ impl Api {
         let entry = self.resolve_project(&model, field(&body, "id"))?;
         let id = entry.path.clone();
         let cur = stored_meta(&model, &id);
-        let get = |k: &str| body.get(k).unwrap_or(&NULL);
-
-        let mut status = cur.status.clone();
-        if has_key(&body, "status") {
-            status = ps_str(Some(get("status")));
-            if !meta::VALID_STATUS.contains(&status.as_str()) {
-                return Err(bad("invalid_status", "Ungültiger Status. Erlaubt: idee, aktiv, pausiert, fertig."));
-            }
-        }
-        let mut priority = cur.priority.clone();
-        if has_key(&body, "priority") {
-            priority = ps_str(Some(get("priority")));
-            if !meta::VALID_PRIORITY.contains(&priority.as_str()) {
-                return Err(bad("invalid_priority", "Ungültige Priorität. Erlaubt: hoch, mittel, niedrig."));
-            }
-        }
-        let mut deadline = cur.deadline.clone();
-        if has_key(&body, "deadline") {
-            let raw = match get("deadline") {
-                Value::String(s) if s.is_empty() => Value::Null,
-                v => v.clone(),
-            };
-            if !is_deadline(Some(&raw)) {
-                return Err(bad("invalid_deadline", "Ungültige Deadline. Erwartet: null oder JJJJ-MM-TT."));
-            }
-            deadline = raw.as_str().map(String::from);
-        }
-        let mut notes = cur.notes.clone();
-        if has_key(&body, "notes") {
-            notes = match get("notes") {
-                Value::Null => String::new(),
-                Value::String(s) => s.clone(),
-                _ => return Err(bad("notes_not_text", "Notizen müssen Text sein.")),
-            };
-            if ulen(&notes) > 20000 {
-                return Err(bad("notes_too_long", "Notizen dürfen höchstens 20.000 Zeichen lang sein.").with("max", 20000));
-            }
-        }
-        let mut description = cur.description.clone();
-        if has_key(&body, "description") {
-            description = match get("description") {
-                Value::Null => String::new(),
-                Value::String(s) => one_line(s),
-                _ => return Err(bad("desc_not_text", "Die Beschreibung muss Text sein.")),
-            };
-            if ulen(&description) > 200 {
-                return Err(bad("desc_too_long", "Die Beschreibung darf höchstens 200 Zeichen lang sein.").with("max", 200));
-            }
-        }
-        let mut category = cur.category.clone();
-        if has_key(&body, "category") {
-            category = match get("category") {
-                Value::Null => None,
-                Value::String(s) if s.trim().is_empty() => None,
-                Value::String(s) => match model.find_category(s) {
-                    Some(c) => Some(c.name.clone()),
-                    None => {
-                        return Err(bad("category_unknown", &format!("Die Kategorie »{s}« gibt es nicht.")).with("name", s.clone()))
-                    }
-                },
-                _ => return Err(bad("category_not_text", "Die Kategorie muss Text oder null sein.")),
-            };
-        }
-        let mut links = cur.links.clone();
-        if has_key(&body, "links") {
-            let raw = match get("links") {
-                Value::Null => Vec::new(),
-                Value::Array(a) => a.clone(),
-                _ => return Err(bad("links_not_list", "Links müssen eine Liste sein.")),
-            };
-            let mut clean = Vec::new();
-            for l in &raw {
-                if !l.is_object() {
-                    return Err(bad("link_needs_fields", "Jeder Link braucht Titel und URL."));
-                }
-                let url = field(l, "url");
-                let title = field(l, "title").map(Value::as_str).unwrap_or(Some(""));
-                let (Some(url), Some(title)) = (as_str(url), title) else {
-                    return Err(bad("link_fields_not_text", "Titel und URL müssen Text sein."));
-                };
-                let (url, title) = (url.trim(), title.trim());
-                if !is_link_url(url) {
-                    return Err(bad("link_invalid", &format!("Ungültige URL »{url}«. Erlaubt sind http://, https:// und file:."))
-                        .with("url", url));
-                }
-                if ulen(title) > 200 {
-                    return Err(bad("link_title_too_long", "Link-Titel dürfen höchstens 200 Zeichen lang sein.").with("max", 200));
-                }
-                clean.push(json!({ "title": title, "url": url }));
-            }
-            if clean.len() > 30 {
-                return Err(bad("links_too_many", "Höchstens 30 Links pro Projekt.").with("max", 30));
-            }
-            links = clean;
-        }
-        let mut todos = cur.todos.clone();
-        if has_key(&body, "todos") {
-            let raw = match get("todos") {
-                Value::Null => Vec::new(),
-                Value::Array(a) => a.clone(),
-                _ => return Err(bad("todos_not_list", "To-dos müssen eine Liste sein.")),
-            };
-            let invalid = || bad("todo_invalid", "Jedes To-do braucht einen Text und „done“ (true/false).");
-            let mut clean = Vec::new();
-            for t in &raw {
-                if !t.is_object() {
-                    return Err(invalid());
-                }
-                let text = field(t, "text");
-                let done = field(t, "done").map(Value::as_bool).unwrap_or(Some(false));
-                let (Some(text), Some(done)) = (as_str(text), done) else {
-                    return Err(invalid());
-                };
-                let text = one_line(text);
-                if text.is_empty() {
-                    return Err(bad("todo_empty", "Ein To-do darf nicht leer sein."));
-                }
-                if ulen(&text) > 300 {
-                    return Err(bad("todo_too_long", "Ein To-do darf höchstens 300 Zeichen lang sein.").with("max", 300));
-                }
-                let due = match field(t, "due") {
-                    None | Some(Value::Null) => None,
-                    Some(Value::String(s)) if s.is_empty() => None,
-                    Some(d) if is_deadline(Some(d)) => d.as_str(),
-                    Some(_) => return Err(bad("todo_due_invalid", "Ungültiges Datum bei einem To-do. Erwartet: null oder JJJJ-MM-TT.")),
-                };
-                clean.push(meta::todo_json(&text, done, due));
-            }
-            if clean.len() > 200 {
-                return Err(bad("todos_too_many", "Höchstens 200 To-dos pro Projekt.").with("max", 200));
-            }
-            todos = clean;
-        }
-        let mut pinned = cur.pinned;
-        if has_key(&body, "pinned") {
-            pinned = match get("pinned") {
-                Value::Bool(b) => *b,
-                _ => return Err(bad("pinned_not_bool", "„pinned“ muss true oder false sein.")),
-            };
-        }
-        let mut start = cur.start.clone();
-        if has_key(&body, "start") {
-            let new = self.parse_start(get("start"), &id)?;
-            // Nur prüfen, wenn sich das Startziel geändert hat (sonst blockiert eine inzwischen
-            // gelöschte Startdatei jedes Speichern)
-            if start_key(&new) != start_key(&cur.start) {
-                let mut new = new;
-                if let Some(s) = new.as_mut().filter(|s| s.kind == "file") {
-                    if entry.missing {
-                        return Err(bad("start_project_missing", "Der Projektordner fehlt, eine Startdatei kann nicht geprüft werden."));
-                    }
-                    let outside = || bad("start_outside_project", "Startziel: Die Datei muss innerhalb des Projektordners liegen.");
-                    let rel = s.value.clone();
-                    if is_rooted(&rel) || rel.starts_with(SEP) || has_dotdot(&rel) {
-                        return Err(outside());
-                    }
-                    let Some(full) = resolve_start_file(&id, &rel) else { return Err(outside()) };
-                    if !start_target_exists(Path::new(&full)) {
-                        return Err(bad("start_file_missing", &format!("Startziel: Die Datei »{rel}« gibt es im Projekt nicht."))
-                            .with("file", rel.clone()));
-                    }
-                    s.value = full[id.trim_end_matches(SEP).len() + 1..].to_string();
-                }
-                start = new;
-            }
-        }
-
-        let stored = meta::Meta {
-            category,
-            description,
-            status,
-            priority,
-            deadline,
-            notes,
-            links,
-            todos,
-            pinned,
-            start,
-            updated_at: Value::String(now_iso()),
-            folder_id: platform::folder_id(&id).or(cur.folder_id),
-        };
+        let stored = input::merge(&body, cur, &model, &entry)?;
         model.remove_project(&id);
         model.set_project(&id, stored.to_stored());
         self.save_model(&model)?;
         self.log(&format!("Gespeichert: {id}"));
         Ok(Response::ok(self.project_view(&model, &entry, false, false)))
-    }
-
-    /// Startziel aus der Anfrage lesen (ohne Dateiprüfung).
-    fn parse_start(&self, raw: &Value, id: &str) -> ApiResult<Option<Start>> {
-        if raw.is_null() {
-            return Ok(None);
-        }
-        if !raw.is_object() {
-            return Err(bad("start_format", "Startziel: ungültiges Format."));
-        }
-        let kind = ps_str(field(raw, "type"));
-        let Some(value) = as_str(field(raw, "value")) else {
-            return Err(bad("start_value_not_text", "Startziel: Wert muss Text sein."));
-        };
-        let value = value.trim();
-        let kind_lc = kind.to_lowercase();
-        if kind_lc == "none" || (kind_lc != "url" && kind_lc != "file" && value.is_empty()) {
-            return Ok(None);
-        }
-        if kind_lc == "url" {
-            if !is_web_url(value) {
-                return Err(bad("start_url_invalid", "Startziel: Bitte eine Webadresse mit http:// oder https:// angeben."));
-            }
-            return Ok(Some(Start { kind: "url".into(), value: value.to_string() }));
-        }
-        if kind_lc == "file" {
-            let mut v = meta::to_native_seps(value.trim_matches('"').trim());
-            let dot_prefix = format!(".{SEP}");
-            if let Some(rest) = v.strip_prefix(&dot_prefix) {
-                v = rest.to_string();
-            }
-            // Unter Windows ist "\x" kein vollständiger Pfad (wie in server.ps1); unter macOS/Linux beginnt
-            // jeder absolute Pfad mit "/"
-            if is_rooted(&v) && !(cfg!(windows) && v.starts_with(SEP)) {
-                // Absoluter Pfad: nur erlaubt, wenn er im Projektordner liegt -> relativ speichern
-                let base = id.trim_end_matches(SEP);
-                match paths::norm_or_none(&v) {
-                    Some(abs) if paths::strictly_inside(&abs, base) => v = abs[base.len() + 1..].to_string(),
-                    _ => return Err(bad("start_outside_project", "Startziel: Die Datei muss innerhalb des Projektordners liegen.")),
-                }
-            }
-            if v.is_empty() {
-                return Err(bad("start_file_required", "Startziel: Bitte eine Datei im Projekt angeben."));
-            }
-            return Ok(Some(Start { kind: "file".into(), value: v }));
-        }
-        Err(bad("start_type_invalid", "Startziel: Typ muss file, url oder none sein."))
     }
 
     // ------------------------------------------------------------ Löschen (Papierkorb)
@@ -578,23 +348,9 @@ impl Api {
         // Optionale Startwerte: Kategorie und Beschreibung
         let mut cat = None;
         if let Some(raw) = as_str(field(&body, "category")).filter(|c| !c.trim().is_empty()) {
-            match model.find_category(raw) {
-                Some(c) => cat = Some(c.name.clone()),
-                None => {
-                    return Err(bad("category_unknown", &format!("Die Kategorie »{raw}« gibt es nicht.")).with("name", raw))
-                }
-            }
+            cat = Some(input::known_category(raw, &model)?);
         }
-        let mut desc = String::new();
-        if let Some(d) = field(&body, "description") {
-            let Some(d) = d.as_str() else {
-                return Err(bad("desc_not_text", "Die Beschreibung muss Text sein."));
-            };
-            desc = one_line(d);
-            if ulen(&desc) > 200 {
-                return Err(bad("desc_too_long", "Die Beschreibung darf höchstens 200 Zeichen lang sein.").with("max", 200));
-            }
-        }
+        let desc = field(&body, "description").map(input::description).transpose()?.unwrap_or_default();
 
         model.manual_paths.push(path.clone());
         if cat.is_some() || !desc.is_empty() {

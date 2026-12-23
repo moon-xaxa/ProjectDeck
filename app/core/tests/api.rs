@@ -304,3 +304,72 @@ fn category_names_of_both_languages_are_reserved() {
         assert_eq!(s.err("PUT", "/api/settings/categories", body), "category_reserved", "{name}");
     }
 }
+
+// ------------------------------------------------------------ Papierkorb
+// Verschiebt wirklich etwas in den Papierkorb des Systems, daher nur in der CI (`-- --include-ignored`).
+
+/// Scan-Ordner mit einem Projekt, das es im Papierkorb kein zweites Mal gibt
+fn setup_for_trash(label: &str) -> (Setup, String, PathBuf) {
+    let s = Setup::new();
+    let name = format!("projectdeck-{label}-{}", std::process::id());
+    let dir = s.dir.join("scan").join(&name);
+    fs::create_dir_all(dir.join("unterordner")).unwrap();
+    fs::write(dir.join("unterordner").join("wichtig.txt"), "Inhalt").unwrap();
+    (s, name, dir)
+}
+
+/// Holt den Ordner aus dem Papierkorb an seinen alten Platz zurück; false, wenn er dort nicht liegt.
+#[cfg(not(target_os = "macos"))]
+fn restore_from_trash(name: &str, _dir: &std::path::Path) -> bool {
+    use trash::os_limited::{list, restore_all};
+    let items: Vec<_> = list().unwrap().into_iter().filter(|i| i.name == name).collect();
+    let found = items.len() == 1;
+    restore_all(items).unwrap();
+    found
+}
+
+#[cfg(target_os = "macos")]
+fn restore_from_trash(name: &str, dir: &std::path::Path) -> bool {
+    let item = PathBuf::from(std::env::var_os("HOME").unwrap()).join(".Trash").join(name);
+    fs::rename(item, dir).is_ok()
+}
+
+#[test]
+#[ignore = "legt einen Ordner in den echten Papierkorb"]
+fn deleted_project_is_in_the_trash_and_can_be_restored() {
+    let (s, name, dir) = setup_for_trash("papierkorb");
+    let id = s.path(&format!("scan/{name}"));
+    s.ok("PUT", "/api/project", json!({ "id": id, "notes": "gehört dazu" }));
+    s.ok("PUT", "/api/project", json!({ "id": s.path("scan/Alpha"), "notes": "bleibt" }));
+    s.ok("POST", "/api/project/hide", json!({ "id": id, "hidden": true }));
+
+    assert_eq!(s.ok("POST", "/api/project/delete", json!({ "id": id })), json!({ "ok": true, "id": id }));
+
+    assert!(!dir.exists(), "Ordner ist noch da");
+    let doc = s.ok("GET", "/api/export", Value::Null);
+    let projects = doc["data"]["projects"].as_object().unwrap();
+    assert_eq!(projects.len(), 1, "nur die Angaben des gelöschten Projekts sind weg: {projects:?}");
+    assert_eq!(doc["data"]["settings"]["hiddenPaths"], json!([]));
+    assert_eq!(s.project("Alpha")["notes"], "bleibt");
+    assert_eq!(s.err("POST", "/api/project/delete", json!({ "id": id })), "project_not_found");
+
+    // Das Wichtigste: nicht endgültig gelöscht
+    assert!(restore_from_trash(&name, &dir), "liegt nicht im Papierkorb");
+    assert_eq!(fs::read_to_string(dir.join("unterordner").join("wichtig.txt")).unwrap(), "Inhalt");
+}
+
+/// Eine geöffnete Datei verhindert das Löschen; der Ordner heißt danach wieder wie vorher.
+#[cfg(windows)]
+#[test]
+#[ignore = "legt einen Ordner in den echten Papierkorb, falls die Prüfung versagt"]
+fn project_in_use_is_not_deleted() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (s, name, dir) = setup_for_trash("benutzt");
+    let id = s.path(&format!("scan/{name}"));
+    s.ok("PUT", "/api/project", json!({ "id": id, "notes": "bleibt" }));
+    let held = fs::OpenOptions::new().read(true).share_mode(0).open(dir.join("unterordner").join("wichtig.txt")).unwrap();
+    assert_eq!(s.err("POST", "/api/project/delete", json!({ "id": id })), "folder_in_use");
+    drop(held);
+    assert_eq!(fs::read_to_string(dir.join("unterordner").join("wichtig.txt")).unwrap(), "Inhalt");
+    assert_eq!(s.project(&name)["notes"], "bleibt");
+}

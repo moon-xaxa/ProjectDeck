@@ -15,6 +15,11 @@ pub struct ApiError {
 
 pub type ApiResult<T> = Result<T, ApiError>;
 
+/// Ungültige Anfrage (400)
+pub(crate) fn bad(code: &'static str, msg: &str) -> ApiError {
+    ApiError::new(400, code, msg)
+}
+
 impl ApiError {
     pub fn new(status: u16, code: &'static str, message: impl Into<String>) -> Self {
         ApiError { status, code, message: message.into(), params: Map::new() }

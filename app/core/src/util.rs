@@ -1,5 +1,6 @@
 //! Kleine Hilfsfunktionen: JSON-Felder lesen wie im PowerShell-Server, Textprüfungen, Zeitstempel.
 
+use jiff::{Timestamp, ZonedDateTime};
 use serde_json::Value;
 use std::time::SystemTime;
 
@@ -145,27 +146,28 @@ pub fn is_date(s: &str) -> bool {
 
 /// Zeit als UTC im Format 2026-01-15T10:00:00Z (sekundengenau).
 pub fn iso_utc(t: SystemTime) -> String {
-    let d: chrono::DateTime<chrono::Utc> = t.into();
-    d.format("%Y-%m-%dT%H:%M:%SZ").to_string()
+    // Außerhalb der Jahre -9999 bis 9999 (kaputte Dateizeit): 1970 statt Absturz
+    let t = Timestamp::try_from(t).unwrap_or(Timestamp::UNIX_EPOCH);
+    t.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
 }
 
 pub fn now_iso() -> String {
     iso_utc(SystemTime::now())
 }
 
+/// Jetzige Ortszeit, Format wie bei strftime
+pub fn local_time(format: &str) -> String {
+    ZonedDateTime::now().strftime(format).to_string()
+}
+
 /// Ortszeit für Dateinamen: 20261220-143000 bzw. mit Millisekunden 20261220-143000-123.
 pub fn local_stamp(millis: bool) -> String {
-    let now = chrono::Local::now();
-    if millis {
-        now.format("%Y%m%d-%H%M%S-%3f").to_string()
-    } else {
-        now.format("%Y%m%d-%H%M%S").to_string()
-    }
+    local_time(if millis { "%Y%m%d-%H%M%S-%3f" } else { "%Y%m%d-%H%M%S" })
 }
 
 /// Heutiger Tag (Ortszeit) für Dateinamen: 20261222
 pub fn local_day() -> String {
-    chrono::Local::now().format("%Y%m%d").to_string()
+    local_time("%Y%m%d")
 }
 
 /// Prozent-Kodierung auflösen (UTF-8). Ungültige Folgen bleiben stehen; `plus` wandelt + in Leerzeichen.
@@ -200,6 +202,25 @@ mod tests {
         assert!(!is_date("2026-02-30"));
         assert!(!is_date("31.12.2026"));
         assert!(!is_date("0000-01-01"));
+    }
+
+    #[test]
+    fn times() {
+        let at = |ms| SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(ms);
+        assert_eq!(iso_utc(at(0)), "1970-01-01T00:00:00Z");
+        assert_eq!(iso_utc(at(1_768_471_200_999)), "2026-01-15T10:00:00Z");
+        // Muster statt Werten: Ortszeit hängt vom Rechner ab
+        let shape = |s: String| s.chars().map(|c| if c.is_ascii_digit() { '0' } else { c }).collect::<String>();
+        assert_eq!(shape(local_stamp(false)), "00000000-000000");
+        assert_eq!(shape(local_stamp(true)), "00000000-000000-000");
+        assert_eq!(shape(local_day()), "00000000");
+        assert_eq!(shape(local_time("%Y-%m-%d %H:%M:%S")), "0000-00-00 00:00:00");
+    }
+
+    /// Ohne Zeitzonendaten rechnet jiff still mit UTC weiter; dann stünden im Protokoll falsche Zeiten.
+    #[test]
+    fn system_time_zone_is_known() {
+        assert!(jiff::tz::TimeZone::try_system().is_ok());
     }
 
     #[test]

@@ -5,6 +5,7 @@
 pub mod error;
 mod folders;
 mod handlers;
+mod input;
 mod log;
 pub mod meta;
 pub mod model;
