@@ -1379,7 +1379,7 @@
     }
   }
 
-  function openCalendar(anchor, { value, label, onPick }) {
+  function openCalendar(anchor, { value, label, onPick, alignLeft = false }) {
     closeCalendar();
     const locale = lang === 'de' ? 'de-DE' : 'en-GB';
     const fmtMonth = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
@@ -1462,8 +1462,9 @@
       const r = k.getBoundingClientRect();
       const [w, h] = [box.offsetWidth, box.offsetHeight];
       const below = r.bottom + 6;
-      const top = below + h <= innerHeight - 8 ? below : r.top - h - 6;
-      box.style.left = `${Math.max(8, Math.min(r.right - w, innerWidth - w - 8))}px`;
+      const above = r.top - h - 6;
+      const top = below + h > innerHeight - 8 && above >= 8 ? above : below;
+      box.style.left = `${Math.max(8, Math.min(alignLeft ? r.left : r.right - w, innerWidth - w - 8))}px`;
       box.style.top = `${Math.max(8, Math.min(top, innerHeight - h - 8))}px`;
     }
 
@@ -1471,6 +1472,7 @@
       calendar = null;
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('scroll', place, true);
+      document.removeEventListener('transitionend', place, true);
       window.removeEventListener('resize', place);
       box.remove();
       const k = knob();
@@ -1527,6 +1529,7 @@
     days.querySelector('[tabindex="0"]').focus({ preventScroll: true });
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('scroll', place, true);
+    document.addEventListener('transitionend', place, true);     // das Panel fährt vielleicht gerade noch herein
     window.addEventListener('resize', place);
   }
 
@@ -1898,7 +1901,6 @@
     $('panelRelocate').hidden = p.source !== 'manual';
     setSaveState('');
     $('desc').value = state.draft.description;
-    $('deadline').value = state.draft.deadline || '';
     $('notes').value = state.draft.notes;
     const link = state.linkInput[id] || {};
     $('linkTitle').value = link.title || '';
@@ -2037,6 +2039,11 @@
   function renderDeadlineHint() {
     const hint = $('deadlineHint');
     const info = deadlineInfo(state.draft.deadline, state.draft.status);
+    const btn = $('deadline');
+    btn.replaceChildren(icon('calendar'), el('span', null, info ? info.date : t('todo.dueAdd')));
+    btn.setAttribute('aria-label', `${t('panel.deadline')}: ${info ? info.date : t('todo.dueAdd')}`);
+    btn.classList.toggle('is-empty', !info);
+    $('deadlineClear').hidden = !info;
     hint.className = 'hint' + (info && info.cls && info.cls !== 'done' ? ` ${info.cls}` : '');
     hint.textContent = info ? info.text : t('deadline.none');
   }
@@ -3322,14 +3329,18 @@
       state.draft.category = v || null;
       changed();
     });
-    $('deadline').addEventListener('change', (e) => {
-      state.draft.deadline = e.target.value || null;
+    const setDeadline = (v) => {
+      state.draft.deadline = v;
       changed();
+    };
+    $('deadline').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (calendar && calendar.anchor === btn) closeCalendar(true);
+      else openCalendar(btn, { value: state.draft.deadline, label: t('panel.deadline'), onPick: setDeadline, alignLeft: true });
     });
     $('deadlineClear').addEventListener('click', () => {
-      $('deadline').value = '';
-      state.draft.deadline = null;
-      changed();
+      setDeadline(null);
+      $('deadline').focus();            // der Knopf „Entfernen“ ist jetzt weg
     });
     $('notes').addEventListener('input', (e) => {
       state.draft.notes = e.target.value;

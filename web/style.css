@@ -779,16 +779,19 @@ body[data-view="today"] .switch:has(#groupToggle) { display: none; }
 .hint.err { color: #ff7b7b; }
 .hint.ok { color: var(--st-fertig); }
 
-input[type="date"], input[type="text"], textarea {
+input[type="text"], textarea, .date-btn {
   background: var(--bg);
   border: 1px solid var(--border-2);
   border-radius: var(--radius-sm);
   outline: none;
   transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease);
 }
-input[type="date"], input[type="text"] { height: 36px; padding: 0 11px; min-width: 0; }
-input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.75) sepia(1) saturate(4) hue-rotate(350deg); cursor: pointer; }
-input:focus-visible, textarea:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245, 158, 11, .22); outline: none; }
+input[type="text"], .date-btn { height: 36px; padding: 0 11px; min-width: 0; }
+.date-btn { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.date-btn:hover, .date-btn[aria-expanded] { border-color: rgba(245, 158, 11, .55); }
+.date-btn.is-empty { color: var(--muted); }
+.date-btn svg { width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+input:focus-visible, textarea:focus-visible, .date-btn:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245, 158, 11, .22); outline: none; }
 input::placeholder, textarea::placeholder { color: #8a8175; }
 input[aria-invalid="true"] { border-color: var(--danger); }
 

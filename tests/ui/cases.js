@@ -443,6 +443,32 @@ test('Kalender: Tasten, Monatswechsel, Esc lässt das Panel offen', async (page,
   check(!todosOf(backend)[0].due, 'Datum weg');
 });
 
+test('Deadline im Kalender wählen und entfernen', async (page, backend) => {
+  await page.open('Haushaltsbuch');
+  const btn = page.$('#deadline');
+  check(btn.classList.contains('is-empty') && page.$('#deadlineClear').hidden, 'anfangs ohne Deadline');
+  await page.click(btn);
+  // Das Panel fährt noch herein; danach steht der Kalender am Knopf
+  await page.until(() => {
+    const [b, r] = [btn.getBoundingClientRect(), page.$('.cal').getBoundingClientRect()];
+    return r.right <= page.win.innerWidth && b.right <= page.win.innerWidth && Math.abs(r.left - b.left) < 1;
+  }, 'Kalender am Knopf, im Panel');
+  await page.click(page.$$('.cal-quick')[1]);
+  await page.until(() => backend.saved.length, 'gespeichert');
+  same(backend.saved.at(-1).deadline, ymd(page, 1), 'Deadline');
+  same(page.$('#deadlineHint').textContent, 'morgen', 'Hinweis');
+  const [y, m, d] = ymd(page, 1).split('-');
+  same(btn.textContent, `${d}.${m}.${y}`, 'Knopf zeigt das Datum');
+  check(page.card('Haushaltsbuch').querySelector('.deadline').textContent.includes('morgen'), 'Karte zeigt die Deadline');
+  await page.click(btn);
+  page.key('Escape');
+  check(!page.$('.cal') && page.$('#panel.open'), 'Esc schließt nur den Kalender');
+  await page.click('#deadlineClear');
+  await page.until(() => backend.saved.length === 2, 'Entfernen gespeichert');
+  same(backend.saved.at(-1).deadline, null, 'Deadline weg');
+  check(page.doc.activeElement === btn, 'Fokus auf dem Datumsknopf');
+});
+
 test('Kalender liegt im Fenster und übersteht das Neuzeichnen', async (page, backend) => {
   await page.click(page.card('Wetter-App').querySelector('.todo-toggle'));
   const card = () => page.card('Wetter-App');
