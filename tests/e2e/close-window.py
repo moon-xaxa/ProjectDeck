@@ -54,5 +54,7 @@ print("ready", flush=True)
 sys.stdin.readline()
 msg = event.ClientMessage(window=win, client_type=WM_PROTOCOLS, data=(32, [WM_DELETE, X.CurrentTime, 0, 0, 0]))
 win.send_event(msg, event_mask=X.NoEventMask)
-d.flush()
+# sync statt flush: auf den X-Server warten. Endet das Skript vorher, trennt er die Verbindung womöglich,
+# ohne die Nachricht noch zu lesen; das Fenster bliebe dann offen.
+d.sync()
 print("closed", flush=True)
