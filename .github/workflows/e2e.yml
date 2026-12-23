@@ -120,7 +120,7 @@ jobs:
           path: tests/e2e/out/
           if-no-files-found: ignore
 
-  # Updater mit einem echten AppImage: falsche Unterschrift ablehnen, richtiges Paket installieren (tests/e2e/update.mjs).
+  # Updater mit einem echten AppImage: falsche Unterschriften ablehnen, richtiges Paket installieren (tests/e2e/update.mjs).
   # Der Schlüssel entsteht für jeden Lauf neu und hat mit dem der Releases nichts zu tun.
   update:
     runs-on: ubuntu-22.04
@@ -150,8 +150,12 @@ jobs:
           npx tauri signer generate --ci -w "$key" > /dev/null
           config=$(jq -nc --rawfile pub "$key.pub" \
             '{plugins: {updater: {pubkey: ($pub | rtrimstr("\n")), endpoints: ["http://127.0.0.1:47615/latest.json"]}}}')
-          TAURI_SIGNING_PRIVATE_KEY=$(cat "$key") TAURI_SIGNING_PRIVATE_KEY_PASSWORD='' \
-            npx tauri build --debug --bundles appimage --config "$config"
+          export TAURI_SIGNING_PRIVATE_KEY=$(cat "$key") TAURI_SIGNING_PRIVATE_KEY_PASSWORD=''
+          npx tauri build --debug --bundles appimage --config "$config"
+          # Die Unterschrift nennt die Version. Der Test bietet das Paket als 99.0.0 an.
+          image=$(ls "$PWD"/target/debug/bundle/appimage/*.AppImage)
+          mv "$image.sig" "$image.alt.sig"
+          npx tauri signer sign --app-version 99.0.0 "$image" > /dev/null
       - name: Updater prüfen
         env:
           NO_AT_BRIDGE: '1'

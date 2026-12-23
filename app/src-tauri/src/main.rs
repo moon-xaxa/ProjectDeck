@@ -47,6 +47,13 @@ impl Dialogs for TauriDialogs {
 
 struct Backend(Arc<Api>);
 
+/// Zeile ins Protokoll (server.log)
+fn log(app: &AppHandle, message: &str) {
+    if let Some(api) = app.try_state::<Backend>() {
+        api.0.log(message);
+    }
+}
+
 /// Eine Anfrage aus dem Fenster: `invoke('api', { method, path, body })`.
 /// Erfolg -> Antwort-JSON; Fehler -> `{ error, code, params? }` wie beim HTTP-Server.
 #[tauri::command]
@@ -87,10 +94,11 @@ async fn update_install(app: AppHandle, pending: tauri::State<'_, PendingUpdate>
     // Nur kopieren: Schlägt der Download fehl, kann die Oberfläche es noch einmal versuchen
     let update = pending.0.lock().unwrap_or_else(|p| p.into_inner()).clone();
     let update = update.ok_or_else(|| "Kein Update gefunden".to_string())?;
-    if let Some(api) = app.try_state::<Backend>() {
-        api.0.log(&format!("Update auf {} wird installiert", update.version));
+    log(&app, &format!("Update auf {} wird installiert", update.version));
+    if let Err(e) = update.download_and_install(|_, _| {}, || {}).await {
+        log(&app, &format!("Update fehlgeschlagen: {e}"));
+        return Err(e.to_string());
     }
-    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
     app.restart()
 }
 
@@ -278,9 +286,7 @@ fn set_hotkey(
     let on = current.is_some();
     drop(current);
     if let Err(e) = update_tray(&app, on, &open, &quit) {
-        if let Some(api) = app.try_state::<Backend>() {
-            api.0.log(&format!("Symbol neben der Uhr: {e}"));
-        }
+        log(&app, &format!("Symbol neben der Uhr: {e}"));
     }
     Ok(())
 }

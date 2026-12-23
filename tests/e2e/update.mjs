@@ -2,10 +2,12 @@
 //
 // Ein lokaler Server spielt GitHub und bietet eine neuere Version an, unterschrieben mit einem eigenen Testschlüssel:
 //   1. Verändertes Paket: Die Unterschrift passt nicht, das Programm bleibt, wie es ist, und läuft weiter.
-//   2. Richtiges Paket: Das Programm ersetzt sich selbst und startet neu.
+//   2. Alte Version als neue ausgegeben: Die Unterschrift nennt eine andere Version, ebenfalls abgelehnt.
+//   3. Richtiges Paket: Das Programm ersetzt sich selbst und startet neu.
 // Die Frage nach dem Update bestätigt app/src-tauri/src/e2e-update.js (nur im Debug-Build).
 //
-// Aufruf: node tests/e2e/update.mjs <Programm.AppImage>   (daneben liegt <Programm.AppImage>.sig)
+// Aufruf: node tests/e2e/update.mjs <Programm.AppImage>
+// Daneben liegen zwei Unterschriften: <Programm.AppImage>.alt.sig (für die gebaute Version) und .sig (für NEW_VERSION).
 // Das Programm muss mit der Update-Adresse http://127.0.0.1:47615/latest.json gebaut sein (siehe e2e.yml). Alle Daten
 // liegen in einem temporären Ordner.
 
@@ -23,9 +25,11 @@ if (process.platform !== 'linux' || !process.env.CI) {
 }
 
 const PORT = 47615;
+const NEW_VERSION = '99.0.0';      // auch in e2e.yml
 const built = path.resolve(process.argv[2]);
 const good = fs.readFileSync(built);
 const signature = fs.readFileSync(`${built}.sig`, 'utf8');
+const oldSignature = fs.readFileSync(`${built}.alt.sig`, 'utf8');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'projectdeck-update-'));
 const APP = path.join(TMP, 'ProjectDeck.AppImage');
 const DATA = path.join(TMP, 'data', 'io.github.moon-xaxa.projectdeck');
@@ -52,16 +56,17 @@ async function stop() {
   await until('Programm beendet', () => !running(), 10000);
 }
 
-// Bietet das Paket genau einmal an. Danach gibt es nichts Neues, sonst aktualisierte sich das Programm endlos.
+// Bietet das Paket { data, signature } genau einmal an. Danach gibt es nichts Neues, sonst aktualisierte sich das
+// Programm endlos.
 let payload = null;
 let downloads = 0;
 const server = http.createServer((req, res) => {
   if (req.url === '/latest.json' && payload) {
-    const platform = { signature, url: `http://127.0.0.1:${PORT}/paket.AppImage` };
+    const platform = { signature: payload.signature, url: `http://127.0.0.1:${PORT}/paket.AppImage` };
     res.writeHead(200, { 'Content-Type': 'application/json' })
-      .end(JSON.stringify({ version: '99.0.0', platforms: { 'linux-x86_64': platform } }));
+      .end(JSON.stringify({ version: NEW_VERSION, platforms: { 'linux-x86_64': platform } }));
   } else if (req.url === '/paket.AppImage' && payload) {
-    const data = payload;
+    const { data } = payload;
     payload = null;
     res.writeHead(200, { 'Content-Length': data.length });
     res.end(data, () => { downloads++; });
@@ -84,29 +89,38 @@ async function startApp() {
   await until('Programm gestartet', () => starts() === 1, 30000);
 }
 
+/** Das Programm lädt das Paket, installiert es aber nicht und läuft weiter. */
+async function rejects(what, offer) {
+  await startApp();
+  const before = appHash();
+  const count = downloads;
+  payload = offer;
+  await until(`${what}: geladen`, () => downloads === count + 1, 60000);
+  await until(`${what}: abgelehnt`, () => logText().includes('Update fehlgeschlagen'), 20000);
+  await sleep(1000);
+  assert.equal(appHash(), before, `${what}: wurde installiert`);
+  assert.equal(starts(), 1, `${what}: Programm hat neu gestartet`);
+  assert.ok(running(), `${what}: Programm läuft nicht mehr`);
+  console.log(`ok      ${what}: ${logText().match(/Update fehlgeschlagen: .*/)[0]}`);
+}
+
 let code = 0;
 try {
   await new Promise((resolve) => { server.listen(PORT, '127.0.0.1', resolve); });
 
-  await startApp();
-  const before = appHash();
-  payload = Buffer.from(good);
-  payload[payload.length - 1] ^= 1;
-  await until('verändertes Paket geladen', () => downloads === 1, 60000);
-  await sleep(5000);
-  assert.equal(appHash(), before, 'Paket mit falscher Unterschrift wurde installiert');
-  assert.equal(starts(), 1, 'Programm hat neu gestartet');
-  assert.ok(running(), 'Programm läuft nicht mehr');
-  console.log('ok      verändertes Paket abgelehnt');
+  const changed = Buffer.from(good);
+  changed[changed.length - 1] ^= 1;
+  await rejects('verändertes Paket', { data: changed, signature });
+  await rejects('alte Version als neue ausgegeben', { data: good, signature: oldSignature });
 
   await startApp();
-  payload = good;
-  await until('Paket geladen', () => downloads === 2, 60000);
+  payload = { data: good, signature };
+  await until('Paket geladen', () => downloads === 3, 60000);
   await until('Programm ersetzt', () => appHash() === hash(good), 30000);
   await until('Programm neu gestartet', () => starts() === 2, 30000);
   await sleep(3000);
   assert.ok(running(), 'Programm läuft nach dem Neustart nicht');
-  assert.ok(logText().includes('Update auf 99.0.0 wird installiert'), 'Eintrag im Protokoll fehlt');
+  assert.ok(logText().includes(`Update auf ${NEW_VERSION} wird installiert`), 'Eintrag im Protokoll fehlt');
   console.log('ok      Update installiert und neu gestartet');
 } catch (e) {
   code = 1;
