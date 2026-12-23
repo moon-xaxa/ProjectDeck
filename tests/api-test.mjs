@@ -263,8 +263,6 @@ const CASES = [
 ];
 
 // ------------------------------------------------------------ Hilfsfunktionen
-const tmpJson = JSON.stringify(TMP).slice(1, -1);   // Pfad wie er in JSON steht (\\ statt \)
-
 function fill(v) {
   if (typeof v === 'string') return v.replaceAll('<TMP>', TMP);
   if (Array.isArray(v)) return v.map(fill);

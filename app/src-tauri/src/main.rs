@@ -388,15 +388,17 @@ fn default_scan_root(home: Option<PathBuf>, documents: Option<PathBuf>) -> Optio
         .and_then(|p| projectdeck_core::paths::norm_or_none(&p.to_string_lossy()))
 }
 
-/// Für den automatischen Oberflächentest (tests/e2e): Init-Skript, das Konsolenfehler und Toasts sammelt.
-/// Nur im Debug-Build und nur mit PROJECTDECK_E2E=1, im fertigen Programm nie enthalten.
+/// Für die automatischen Tests (tests/e2e): Init-Skript, das Konsolenfehler und Toasts sammelt (PROJECTDECK_E2E=1) oder
+/// die Frage nach einem Update bestätigt (PROJECTDECK_E2E=update).
+/// Nur im Debug-Build, im fertigen Programm nie enthalten.
 #[cfg(debug_assertions)]
 fn e2e_hooks<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
-    if std::env::var("PROJECTDECK_E2E").as_deref() == Ok("1") {
-        builder.plugin(tauri::plugin::Builder::<R>::new("e2e-hooks").js_init_script(include_str!("e2e-hooks.js")).build())
-    } else {
-        builder
-    }
+    let script = match std::env::var("PROJECTDECK_E2E").as_deref() {
+        Ok("1") => include_str!("e2e-hooks.js"),
+        Ok("update") => include_str!("e2e-update.js"),
+        _ => return builder,
+    };
+    builder.plugin(tauri::plugin::Builder::<R>::new("e2e-hooks").js_init_script(script).build())
 }
 
 #[cfg(not(debug_assertions))]

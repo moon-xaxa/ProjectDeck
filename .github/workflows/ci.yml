@@ -1,12 +1,15 @@
-# Prüft jede Änderung: Referenztests der API (nur Windows, weil die Referenz Windows-Pfade enthält), Oberflächentests
+# Prüft jede Änderung am Code: ESLint, Referenztests der API (nur Windows, weil die Referenz Windows-Pfade enthält), Oberflächentests
 # im Browser, Clippy und Rust-Tests auf allen drei Systemen, dazu das App-Paket für macOS.
 
 name: CI
 
+# Reine Doku-Änderungen lösen nichts aus
 on:
   push:
     branches: [main]
+    paths-ignore: &doku ['**/*.md', 'docs/**', 'assets/**', LICENSE, .gitignore]
   pull_request:
+    paths-ignore: *doku
   workflow_dispatch:
 
 permissions:
@@ -50,7 +53,14 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-          cache-dependency-path: tests/e2e/package-lock.json
+          cache-dependency-path: |
+            tests/e2e/package-lock.json
+            tests/lint/package-lock.json
+      - run: npm ci --prefix tests/lint
+      - name: ESLint
+        run: npm run lint --prefix tests/lint
+      - name: Demo-Server passt zur Referenz der Schnittstelle
+        run: node tests/demo-test.mjs
       - run: npm ci --prefix tests/e2e
       - name: Oberflächentests im Browser
         run: node tests/ui/run.mjs
@@ -80,7 +90,8 @@ jobs:
         run: cargo clippy --workspace --all-targets --features projectdeck-core/dev-server -- -D warnings
       - name: Rust-Tests (Backend und Schnittstelle, auf jedem System)
         working-directory: app
-        run: cargo test -p projectdeck-core
+        # --include-ignored: auch die Tests, die etwas in den echten Papierkorb legen
+        run: cargo test -p projectdeck-core -- --include-ignored
       - name: App-Paket bauen (macOS)
         if: runner.os == 'macOS'
         working-directory: app

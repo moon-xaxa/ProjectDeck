@@ -124,10 +124,10 @@ The user interface in `web/` is plain HTML, CSS and JavaScript with no build ste
 | Folder | Contents |
 |---|---|
 | `app/` | Tauri project: `core/` (backend), `src-tauri/` (app shell, icons, config) |
-| `web/` | user interface (HTML, CSS, JavaScript), translations in `web/i18n/`, demo data in `web/demo.js` |
+| `web/` | user interface (HTML, CSS, JavaScript modules in `web/js/`), translations in `web/i18n/`, demo data in `web/demo.js` |
 | `assets/` | app icon (`icon.svg`) and the PNG/ICO sizes made from it |
 | `docs/` | API description, development notes (German) and README screenshots |
-| `tests/` | reference tests of the API (`api-test.mjs`, `golden/`), tests of the interface in a browser (`ui/`), the UI test of the real app (`e2e/`) and a check of the macOS package (`macos-app.sh`, CI only) |
+| `tests/` | reference tests of the API (`api-test.mjs`, `golden/`), a check of the demo backend against that reference (`demo-test.mjs`), tests of the interface in a browser (`ui/`), ESLint (`lint/`), the UI and updater tests of the real app (`e2e/`) and a check of the macOS package (`macos-app.sh`, CI only) |
 | `legacy/` | the older Windows-only version (see below) |
 | `.github/workflows/` | CI, UI test and release builds |
 
@@ -139,9 +139,14 @@ cargo test -p projectdeck-core
 cargo build -p projectdeck-core --features dev-server --bin api-server
 cd ..
 node tests/api-test.mjs --rust     # reference tests against the Rust backend (Windows only)
+node tests/demo-test.mjs           # the demo backend behaves like the real one
+npm ci --prefix tests/lint
+npm run lint --prefix tests/lint   # ESLint
 npm ci --prefix tests/e2e
 node tests/ui/run.mjs              # interface tests in headless Chrome with made-up data
 ```
+
+`cargo test` skips the tests that put a folder into the real trash; CI runs them with `-- --include-ignored`.
 
 To watch the interface tests, start any local web server in the project folder and open `/tests/ui/`.
 

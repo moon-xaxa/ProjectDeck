@@ -5,12 +5,17 @@ nur mühsam ergibt.
 
 ## Wie die Teile zusammenspielen
 
-- `web/app.js` kennt drei Gegenstellen und wählt beim Start: die App (`window.__TAURI__` → Befehl `api`), den
+- `web/app.js` ist nur der Einstieg, der Rest liegt nach Themen in `web/js/`. Die Module importieren sich auch
+  gegenseitig. Das geht, solange auf oberster Ebene nichts aus einem anderen Modul aufgerufen wird, außer aus
+  `constants.js`, `i18n.js` und `state.js`. Ein `let` ändert nur das Modul, dem es gehört.
+- Jedes Modul mit Ereignissen hat eine Funktion `bind…()`, die `app.js` beim Start aufruft.
+- `web/js/api.js` kennt drei Gegenstellen und wählt beim Start: die App (`window.__TAURI__` → Befehl `api`), den
   Demo-Modus (`web/demo.js`) oder einen lokalen Server über `fetch` (`legacy/server.ps1`, `api-server`).
 - `app/core` enthält alle Endpunkte und kennt Tauri nicht; Dialoge kommen über den Trait `Dialogs`. `app/src-tauri`
   ergänzt nur Fenster, Dialoge, Updates, Tastenkürzel und das Schließen.
 - Verhalten der Endpunkte ist mehrfach vorhanden: `app/core`, `legacy/server.ps1` und vereinfacht in `web/demo.js`
-  (Grundlage der Oberflächentests).
+  (Grundlage der Oberflächentests). `tests/demo-test.mjs` vergleicht die Demo mit der Referenz der Schnittstelle.
+- Die Felder aus `PUT /api/project` prüft `app/core/src/input.rs`, je Feld eine Funktion.
 
 ## Speichern in der Oberfläche
 
@@ -43,7 +48,16 @@ Einstellungen. Unter macOS lassen sich „Beenden“ im Dock und das Abmelden ni
 
 ## Neuer Fehlercode
 
-Vier Stellen: `ApiError` in `app/core`, `err.<code>` in `web/i18n/de.js` und `web/i18n/en.js`, Tabelle in `docs/API.md`.
+Fünf Stellen: `ApiError` in `app/core`, `err.<code>` in `web/i18n/de.js` und `web/i18n/en.js`, Tabelle in `docs/API.md`
+und `web/demo.js`, falls die Demo den Fall kennen kann.
+
+## Tests, die nur in der CI laufen
+
+- Papierkorb (`app/core/tests/api.rs`, mit `#[ignore]`): legt einen Ordner in den echten Papierkorb und holt ihn zurück.
+- Updater (`tests/e2e/update.mjs`, Linux): ein echtes AppImage aktualisiert sich von einem lokalen Server.
+- Das fertige Programm (`tests/e2e/e2e.mjs`): löscht den echten Datenordner.
+
+Reine Doku-Änderungen starten keinen Lauf, `e2e.yml` nur Änderungen an `app/`, `web/` und `tests/e2e/`.
 
 ## Release
 

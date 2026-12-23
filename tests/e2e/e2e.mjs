@@ -459,7 +459,7 @@ async function main() {
   });
 
   // 4. Speichern beim Schließen, während im Text eines vorhandenen To-dos getippt wird
-  //    (der Text wird sonst erst beim Verlassen des Feldes übernommen, siehe commitPendingEdit in app.js)
+  //    (der Text wird sonst erst beim Verlassen des Feldes übernommen, siehe commitPendingEdit in web/js/save.js)
   await session('Speichern beim Schließen (To-do-Text)', async (driver) => {
     const before = 'Aufgabe vor dem Schließen';
     const after = `${before} geändert`;

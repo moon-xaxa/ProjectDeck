@@ -28,3 +28,5 @@ CLAUDE.md
 *.log
 .DS_Store
 Thumbs.db
+# Abhängigkeiten von ESLint (tests/lint)
+tests/lint/node_modules/
