@@ -74,7 +74,7 @@ warn you the first time you open it. This is expected.
 - **Backup:** export all your data to a JSON file and import it again (Settings → Data).
 - **English and German**, following your system language; switch it in Settings.
 
-![The project panel with status, deadline, notes and to-dos](docs/screenshots/project.png)
+![The project panel with deadline, to-dos and the calendar for choosing a date](docs/screenshots/project.png)
 
 ## Your data
 
