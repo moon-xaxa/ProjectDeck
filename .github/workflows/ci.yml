@@ -1,5 +1,5 @@
-# Prüft jede Änderung: Rust-Tests und Referenztests der API (Windows, weil die Referenz Windows-Pfade
-# enthält) sowie ein Probe-Build des Programms auf allen drei Systemen.
+# Prüft jede Änderung: Referenztests der API (nur Windows, weil die Referenz Windows-Pfade enthält), Oberflächentests
+# im Browser, Clippy und Rust-Tests auf allen drei Systemen, dazu das App-Paket für macOS.
 
 name: CI
 
@@ -8,6 +8,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 # Ein neuer Push bricht den noch laufenden Lauf desselben Zweigs ab
 concurrency:

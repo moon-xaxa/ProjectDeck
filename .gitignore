@@ -5,8 +5,13 @@ _lokal/
 *-Probleme.md
 # Private Daten der alten Version (Projektdaten, Log): nie veröffentlichen
 data/
+# Sicherungen aus dem Programm (Export, dashboard.auto-*.json): enthalten echte Projektdaten
+/projectdeck-*.json
+dashboard*.json*
+# Zugangsdaten, z. B. der private Schlüssel für die Update-Signatur
+.env*
+*.key
 # Build-Ausgaben und Abhängigkeiten
-app/src-tauri/target/
 app/node_modules/
 app/src-tauri/gen/
 # Rust-Build-Ausgabe, falls CARGO_TARGET_DIR nicht gesetzt ist
@@ -14,8 +19,10 @@ app/target/
 # Oberflächentest (tests/e2e): Abhängigkeiten und Ausgaben (Bildschirmfotos, Protokolle)
 tests/e2e/node_modules/
 tests/e2e/out/
+tests/e2e/keys/
 # Werkzeuge / System
 .playwright-mcp/
+.claude/settings.local.json
 *.log
 .DS_Store
 Thumbs.db

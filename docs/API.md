@@ -221,10 +221,13 @@ weitere Systeme im [README](../README.md#your-data)), bei `legacy/server.ps1` in
   "settings": { "scanRoots": [], "manualPaths": [], "hiddenPaths": [], "categories": [] },
   "projects": {
     "D:\\Projekte\\Wetter-App": { "status": "aktiv", "priority": "hoch", "deadline": "2027-01-31",
-      "category": "Privat", "description": "", "notes": "", "links": [], "todos": [], "start": null, "updatedAt": "…" }
+      "category": "Privat", "description": "", "notes": "", "links": [], "todos": [], "pinned": false, "start": null,
+      "updatedAt": "…", "folderId": "…" }
   }
 }
 ```
+
+`folderId` schreibt nur das Rust-Backend (siehe [Angaben ohne Ordner](#angaben-ohne-ordner)).
 
 Ist die Datei kaputt, wird sie als `dashboard.json.bak-<Zeit>` beiseitegelegt und das Dashboard
 startet leer (mit Ersteinrichtung). Lässt sie sich nur gerade nicht lesen (z. B. gesperrt), kommt nach einer halben
@@ -247,7 +250,7 @@ Größenprüfung, aber ohne Selbstbeenden) und zeigt keine Dialoge (`pick-folder
 
 Das Skript läuft nur unter Windows (die Referenz enthält Windows-Pfade). Es legt Testordner im
 Temp-Verzeichnis an, startet `legacy/server.ps1` bzw. den Testserver auf Port 8798 mit eigenem
-Datenordner und spielt 140 Fälle der Reihe nach durch. Pfade und Zeiten werden in den Antworten
+Datenordner und spielt alle Fälle der Reihe nach durch. Pfade und Zeiten werden in den Antworten
 durch Platzhalter (`<TMP>`, `<ZEIT>`) ersetzt, damit die Referenz auf jedem Rechner gleich ist.
 Nicht abgedeckt sind Abläufe, die Fenster öffnen oder Dateien löschen: `pick-folder`, erfolgreiches
 `open` und erfolgreiches Löschen.
@@ -336,6 +339,7 @@ Text = deutsche Übersetzung im Fenster; `{name}` steht für einen Wert aus `par
 | `path_required` | 400 | – | Bitte einen Pfad eingeben. |
 | `path_system` | 400 | – | Systemordner (Windows, Programme) können nicht hinzugefügt werden. (macOS/Linux: z. B. `/usr`, `/etc`, `/System`) |
 | `path_too_wide` | 400 | – | Dieser Ordner ist zu weit gefasst: Seine Unterordner sind ganze Benutzerordner, Laufwerke oder Programme. Bitte einen Ordner darin wählen. |
+| `pinned_not_bool` | 400 | – | Ungültige Angabe beim Anpinnen. |
 | `project_id_missing` | 400 | – | Projekt-ID fehlt. |
 | `project_invalid` | 400 | – | Ungültiges Projekt. |
 | `project_not_found` | 404 | – | Projekt wurde nicht gefunden. Bitte „Aktualisieren“ klicken. |

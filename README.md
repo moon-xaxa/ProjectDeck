@@ -127,7 +127,7 @@ The user interface in `web/` is plain HTML, CSS and JavaScript with no build ste
 | `web/` | user interface (HTML, CSS, JavaScript), translations in `web/i18n/`, demo data in `web/demo.js` |
 | `assets/` | app icon (`icon.svg`) and the PNG/ICO sizes made from it |
 | `docs/` | API description and README screenshots |
-| `tests/` | reference tests of the API (`api-test.mjs`, `golden/`), tests of the interface in a browser (`ui/`) and the UI test of the real app (`e2e/`) |
+| `tests/` | reference tests of the API (`api-test.mjs`, `golden/`), tests of the interface in a browser (`ui/`), the UI test of the real app (`e2e/`) and a check of the macOS package (`macos-app.sh`, CI only) |
 | `legacy/` | the older Windows-only version (see below) |
 | `.github/workflows/` | CI, UI test and release builds |
 
