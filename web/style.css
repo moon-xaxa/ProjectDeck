@@ -15,7 +15,7 @@
 
   --st-idee:     #d6c49a;
   --st-aktiv:    #f59e0b;
-  --st-pausiert: #8a8278;
+  --st-pausiert: #b4ab9f;
   --st-fertig:   #9fb86a;
 
   --pr-hoch:    #ef5b3c;
@@ -444,7 +444,7 @@ main { padding: 22px 32px 48px 14px; min-width: 0; }
 .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .badge[data-status="idee"]     { --st: var(--st-idee); }
 .badge[data-status="aktiv"]    { --st: var(--st-aktiv); }
-.badge[data-status="pausiert"] { --st: #b4ab9f; }
+.badge[data-status="pausiert"] { --st: var(--st-pausiert); }
 .badge[data-status="fertig"]   { --st: var(--st-fertig); }
 
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -2px; }
@@ -766,7 +766,7 @@ body[data-view="today"] .switch:has(#groupToggle) { display: none; }
 }
 .segment[data-v="idee"]     { --seg: var(--st-idee); }
 .segment[data-v="aktiv"]    { --seg: var(--st-aktiv); }
-.segment[data-v="pausiert"] { --seg: #b4ab9f; }
+.segment[data-v="pausiert"] { --seg: var(--st-pausiert); }
 .segment[data-v="fertig"]   { --seg: var(--st-fertig); }
 .segment[data-v="hoch"]     { --seg: var(--pr-hoch); }
 .segment[data-v="mittel"]   { --seg: var(--pr-mittel); }

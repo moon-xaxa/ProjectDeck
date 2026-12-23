@@ -2206,6 +2206,11 @@
         const updated = await api('PUT', '/api/project', { id, start });
         const p = findProject(id);
         if (p && updated) { p.start = updated.start; p.startExists = updated.startExists; }
+        // Ein früher gescheitertes Startziel ist damit überholt und darf beim nächsten Versuch nicht mehr mitkommen
+        const { start: outdated, ...rest } = state.unsaved.get(id) || {};
+        if (Object.keys(rest).length) state.unsaved.set(id, rest);
+        else state.unsaved.delete(id);
+        saveWorked();
         if (state.current === id) {
           if (updated.start && updated.start.type === 'file') $('startFileInput').value = updated.start.value;
           setStartMsg(start ? t('save.ok') : t('start.noneSet'), start ? 'ok' : '');
@@ -2295,6 +2300,11 @@
       clearTimeout(saveNow.fade);
       saveNow.fade = setTimeout(() => { if ($('saveState').textContent === t('save.ok')) setSaveState(''); }, 2500);
     }
+    saveWorked();
+  }
+
+  // Speichern klappt wieder: Entwarnung, sobald nichts mehr offen ist
+  function saveWorked() {
     if (state.saveTrouble && !state.unsaved.size) {
       state.saveTrouble = false;
       toast(t('save.recovered'), 'info', 4000);
@@ -2784,15 +2794,12 @@
   }
 
   // ------------------------------------------------------------ Export / Import
-  function localDate(d = new Date()) {
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  }
-
   async function exportData() {
     $('dataError').textContent = '';
     try {
-      const name = `projectdeck-${localDate()}.json`;
+      // Eben noch geändert (z. B. eine Kategorie umbenannt)? Das gehört mit in die Sicherung
+      await state.saveChain;
+      const name = `projectdeck-${todayYMD()}.json`;
       // In der App: „Speichern unter“-Dialog (Downloads funktionieren im App-Fenster nicht zuverlässig)
       if (TAURI) {
         const res = await api('POST', '/api/export-file', { name });

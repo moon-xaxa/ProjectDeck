@@ -63,6 +63,38 @@ test('gelöschte Kategorie verhindert das Speichern der übrigen Felder nicht', 
   same([backend.saved[0].notes, 'category' in backend.saved[0]], ['bleibt', false], 'Rest gespeichert');
 });
 
+test('Startziel: ein gescheitertes altes überschreibt später nicht das neue', async (page, backend) => {
+  let broken = true;
+  backend.fail = (key, body) => (broken && key === SAVE && body.start ? fault('internal') : null);
+  await page.open('Haushaltsbuch');
+  await page.click('#segStart [data-v="url"]');
+  const enter = async (url) => {
+    page.type('#startUrlInput', url);
+    page.key('Enter');
+    await sleep(0);
+  };
+  await enter('http://localhost:1111');
+  await page.until(() => backend.count(SAVE) === 1, 'Fehlversuch');
+  broken = false;
+  await enter('http://localhost:2222');
+  await page.until(() => backend.saved.length === 1, 'neues Ziel gespeichert');
+  await sleep(100);
+  const calm = page.toasts().includes('Jetzt ist alles gespeichert.');
+  await sleep(5500);       // so lange dauert es bis zum automatischen neuen Versuch
+  same(backend.saved.map((x) => x.start.value), ['http://localhost:2222'], 'gespeicherte Startziele');
+  check(calm, 'Entwarnung fehlt');
+});
+
+test('Export wartet auf eine Änderung, die gerade gespeichert wird', { delay: (key) => (key === CATS ? 300 : 0) }, async (page, backend) => {
+  // Der Schein-Server kann nicht exportieren; hier zählt nur die Reihenfolge
+  backend.fail = (key) => (key === 'POST /api/export-file' ? fault('internal') : null);
+  await page.click('#openSettings');
+  page.type(catInputs(page)[0], 'Beruf');
+  await page.click('#exportBtn');
+  await page.until(() => backend.count('POST /api/export-file') === 1, 'exportiert');
+  check(backend.calls.indexOf(CATS) >= 0 && backend.calls.indexOf(CATS) < backend.calls.indexOf('POST /api/export-file'), `Reihenfolge: ${backend.calls.join(', ')}`);
+});
+
 test('Projekt verschwunden: Hinweis statt stillem Verlust', async (page, backend) => {
   const id = page.project('Haushaltsbuch');
   await page.open('Haushaltsbuch');
