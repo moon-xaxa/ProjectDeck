@@ -2714,7 +2714,7 @@ dependencies = [
 
 [[package]]
 name = "projectdeck"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "projectdeck-core",
  "serde_json",
@@ -2729,7 +2729,7 @@ dependencies = [
 
 [[package]]
 name = "projectdeck-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "open",
