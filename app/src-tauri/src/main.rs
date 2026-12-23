@@ -94,6 +94,35 @@ async fn update_install(app: AppHandle, pending: tauri::State<'_, PendingUpdate>
     app.restart()
 }
 
+/// macOS: Nach einem Update startet Tauri das Programm mit `open -g` neu, das Fenster bleibt also hinter allen anderen.
+/// Daher merkt sich das Programm seine Version; ist es eine andere als beim letzten Start, holt es sich nach vorne.
+/// Das geht über `open`, weil macOS Programmen im Hintergrund das Vordrängeln sonst verweigern kann.
+#[cfg(target_os = "macos")]
+fn front_after_update(app: &AppHandle, data_dir: &Path) {
+    let file = data_dir.join("last-version");
+    let version = app.package_info().version.to_string();
+    let last = std::fs::read_to_string(&file).ok();
+    if last.as_deref().map(str::trim) == Some(version.as_str()) {
+        return;
+    }
+    let _ = std::fs::write(&file, &version);
+    // Allererster Start: Das Fenster ist ohnehin vorne
+    if last.is_none() && !data_dir.join("dashboard.json").exists() {
+        return;
+    }
+    let Some(bundle) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.ancestors().find(|p| p.extension().is_some_and(|e| e == "app")).map(Path::to_path_buf))
+    else {
+        return;
+    };
+    std::thread::spawn(move || {
+        // Erst muss das Programm fertig gestartet sein
+        std::thread::sleep(Duration::from_secs(1));
+        let _ = std::process::Command::new("/usr/bin/open").arg(bundle).status();
+    });
+}
+
 /// Speichern beim Schließen: Die Oberfläche speichert Eingaben erst 0,6 s nach der letzten Änderung.
 /// Wird das Fenster vorher geschlossen, hält Rust es offen und schickt CLOSE_EVENT; die Oberfläche speichert
 /// und ruft dann `close_ready` auf. Sie bestätigt sofort mit `close_ack`: Ab dann entscheidet sie, wann das Fenster
@@ -401,6 +430,8 @@ fn main() {
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
+            #[cfg(target_os = "macos")]
+            front_after_update(app.handle(), &data_dir);
             let cfg = Config {
                 data_dir,
                 default_scan_root: default_scan_root(app.path().home_dir().ok(), app.path().document_dir().ok()),

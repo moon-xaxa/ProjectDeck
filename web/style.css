@@ -573,18 +573,51 @@ input[type="text"].todo-text:hover { border-color: var(--border-2); }
 .due.soon .due-btn, .due.soon .due-text { color: var(--accent); border-color: rgba(245, 158, 11, .4); }
 .due.overdue .due-btn, .due.overdue .due-text { color: #ff7b7b; border-color: rgba(239, 68, 68, .45); }
 .todo-item .due.is-empty { opacity: 0; }
-.todo-item:hover .due.is-empty, .todo-item .due.is-empty:focus-within, .todo-item .due.editing { opacity: 1; }
+.todo-item:hover .due.is-empty, .todo-item .due.is-empty:focus-within, .todo-item .due.is-empty:has([aria-expanded]) { opacity: 1; }
 @media (hover: none) { .todo-item .due.is-empty { opacity: 1; } }
-/* Unsichtbar, aber an der Stelle des Knopfs: dort öffnet sich die Auswahl */
-input[type="date"].due-input { position: absolute; inset: auto 0 0 0; width: 100%; height: 100%; padding: 0; opacity: 0; pointer-events: none; }
-.due.editing .due-btn { display: none; }
-.due.editing input.due-input { position: static; width: 138px; height: 28px; padding: 0 6px; opacity: 1; pointer-events: auto; font-size: 13px; }
 .due-clear { width: 22px; height: 22px; }
 .due-clear svg { width: 13px; height: 13px; }
 .todo-new { display: flex; align-items: center; gap: 6px; }
 .todo-new input[type="text"] { flex: 1; }
 .due-holder { flex: none; display: inline-flex; }
 .todo-toggle.is-due .todo-sum { color: #ff9d7a; }
+
+/* Kalender: über dem Detail-Panel, unter den Meldungen */
+.cal {
+  position: fixed; z-index: 35;
+  width: 292px; padding: 12px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-2); border-radius: var(--radius);
+  box-shadow: 0 18px 48px -12px rgba(0, 0, 0, .75);
+  animation: dialog-in 140ms var(--ease);
+}
+.cal button { cursor: pointer; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-title { font-size: 15px; font-weight: 650; }
+.cal-head .icon-btn { width: 32px; height: 32px; }
+.cal-head svg { width: 18px; height: 18px; }
+.cal-prev svg { transform: rotate(180deg); }
+.cal-week, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; justify-items: center; }
+.cal-week { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.cal-day {
+  width: 36px; height: 34px; padding: 0;
+  background: none; border: 1px solid transparent; border-radius: 9px;
+  font-size: 14px; font-variant-numeric: tabular-nums;
+  transition: background var(--t) var(--ease);
+}
+.cal-day:hover { background: rgba(245, 158, 11, .16); }
+.cal-day.is-other { color: var(--muted); opacity: .55; }
+.cal-day.is-today { border-color: rgba(245, 158, 11, .6); color: var(--accent); font-weight: 650; }
+.cal-day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 650; opacity: 1; }
+.cal-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-2); }
+.cal-quick {
+  flex: 1 1 auto; height: 30px; padding: 0 9px;
+  background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 8px;
+  font-size: 13px; white-space: nowrap;
+}
+.cal-quick:hover { border-color: rgba(245, 158, 11, .55); }
+.cal-clear { flex-basis: 100%; background: none; color: var(--muted); }
+.cal-clear:hover { border-color: rgba(239, 68, 68, .55); color: #ff7b7b; }
 
 /* Anpinnen */
 .card-head-right { display: flex; align-items: center; gap: 4px; flex: none; }

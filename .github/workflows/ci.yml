@@ -78,3 +78,12 @@ jobs:
       - name: Rust-Tests (Backend und Schnittstelle, auf jedem System)
         working-directory: app
         run: cargo test -p projectdeck-core
+      - name: App-Paket bauen (macOS)
+        if: runner.os == 'macOS'
+        working-directory: app
+        run: |
+          npm ci
+          npx tauri build --debug --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Signatur und Fenster nach einem Update prüfen (macOS)
+        if: runner.os == 'macOS'
+        run: bash tests/macos-app.sh app/target/debug/bundle/macos/ProjectDeck.app

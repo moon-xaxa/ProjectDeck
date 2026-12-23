@@ -368,18 +368,19 @@ const ymd = (page, days) => {
   d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-// Datum wählen wie über die Auswahl des Browsers
-const pick = (page, field, value) => {
-  const input = field.querySelector('.due-input');
-  input.value = value;
-  input.dispatchEvent(new page.win.Event('change', { bubbles: true }));
+// Datum im Kalender anklicken, wenn nötig vorher blättern
+const pick = async (page, field, value) => {
+  await page.click(field.querySelector('.due-btn'));
+  const day = () => page.$(`.cal-day[data-date="${value}"]`);
+  for (let i = 0; i < 24 && !day(); i++) await page.click(value > ymd(page, 0) ? '.cal-next' : '.cal-prev');
+  await page.click(day());
 };
 const todosOf = (backend) => backend.saved.at(-1).todos;
 
 test('To-do bekommt ein Datum, die Karte zeigt es, entfernen geht auch', async (page, backend) => {
   await page.open('Wetter-App');
   const row = () => page.$$('#todoPanel .todo-item')[1];
-  pick(page, row().querySelector('.due'), ymd(page, 0));
+  await pick(page, row().querySelector('.due'), ymd(page, 0));
   await page.until(() => backend.saved.length, 'gespeichert');
   same(todosOf(backend)[1], { text: 'Icons für die Nacht zeichnen', done: false, due: ymd(page, 0) }, 'gespeichertes To-do');
   same(todosOf(backend)[0].due, ymd(page, 3), 'anderes Datum unverändert');
@@ -393,7 +394,8 @@ test('To-do bekommt ein Datum, die Karte zeigt es, entfernen geht auch', async (
 test('neue Aufgabe mit Datum; Speichern anderer Felder behält Datum', async (page, backend) => {
   await page.open('Haushaltsbuch');
   page.type('#todoPanel [data-act="todo-new"]', 'Belege sortieren');
-  pick(page, page.$('#todoPanel .todo-new .due'), ymd(page, 1));
+  await pick(page, page.$('#todoPanel .todo-new .due'), ymd(page, 1));
+  same(page.doc.activeElement.dataset.act, 'todo-new', 'weiter im Textfeld');
   same(page.$('#todoPanel [data-act="todo-new"]').value, 'Belege sortieren', 'Text bleibt beim Wählen');
   page.$('#todoPanel .todo-new').requestSubmit();
   await page.until(() => backend.saved.length, 'gespeichert');
@@ -404,22 +406,66 @@ test('neue Aufgabe mit Datum; Speichern anderer Felder behält Datum', async (pa
   same(todosOf(backend)[0].due, ymd(page, 1), 'Datum noch da');
 });
 
-test('Datum eintippen, wenn die WebView keine Auswahl öffnen kann', async (page, backend) => {
-  page.win.HTMLInputElement.prototype.showPicker = undefined;
+test('Kalender: Tasten, Monatswechsel, Esc lässt das Panel offen', async (page, backend) => {
   await page.open('Haushaltsbuch');
   page.type('#todoPanel [data-act="todo-new"]', 'A');
+  await pick(page, page.$('#todoPanel .todo-new .due'), '2027-01-31');
   page.$('#todoPanel .todo-new').requestSubmit();
   await page.until(() => backend.saved.length === 1, 'angelegt');
-  await page.click('#todoPanel .todo-item .due-btn');
-  const field = page.$('#todoPanel .todo-item .due');
-  check(field.classList.contains('editing'), 'Feld sichtbar');
-  pick(page, field, '0002-12-31');
+  const btn = () => page.$('#todoPanel .todo-item .due-btn');
+  const day = () => page.doc.activeElement.dataset.date;
+  await page.click(btn());
+  same([day(), page.$('.cal-title').textContent], ['2027-01-31', 'Januar 2027'], 'beginnt beim gewählten Tag');
+  same(page.$$('.cal-week span').map((x) => x.textContent), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], 'Woche ab Montag');
+  same([page.$('.cal-day').dataset.date, page.$$('.cal-day').length], ['2026-12-28', 42], 'erste Woche');
+  page.key('PageDown');
+  same([day(), page.$('.cal-title').textContent], ['2027-02-28', 'Februar 2027'], 'kürzerer Monat');
+  page.key('ArrowRight');
+  same(day(), '2027-03-01', 'über das Monatsende');
+  page.key('End');
+  same(day(), '2027-03-07', 'Ende der Woche');
+  page.key('PageUp', { shiftKey: true });
+  same(day(), '2026-03-07', 'ein Jahr zurück');
+  page.key('Escape');
+  check(!page.$('.cal') && page.$('#panel.open'), 'nur der Kalender ist zu');
+  check(page.doc.activeElement === btn(), 'Fokus wieder auf dem Knopf');
   await sleep(50);
-  same(backend.saved.length, 1, 'halb getipptes Jahr noch nicht gespeichert');
-  pick(page, field, '2027-12-31');
-  backend.closeWindow();
-  await page.until(() => backend.count('close_ready'), 'Fenster zu');
-  same(todosOf(backend)[0].due, '2027-12-31', 'vor dem Schließen gespeichert');
+  same(backend.saved.length, 1, 'nichts gespeichert');
+  await page.click(btn());
+  await page.click(btn());
+  check(!page.$('.cal'), 'zweiter Klick auf den Knopf schließt');
+  await page.click(btn());
+  await page.click('#panel h3');
+  check(!page.$('.cal'), 'Klick daneben schließt');
+  await page.click(btn());
+  await page.click('.cal-clear');
+  await page.until(() => backend.saved.length === 2, 'Entfernen gespeichert');
+  check(!todosOf(backend)[0].due, 'Datum weg');
+});
+
+test('Kalender liegt im Fenster und übersteht das Neuzeichnen', async (page, backend) => {
+  await page.click(page.card('Wetter-App').querySelector('.todo-toggle'));
+  const card = () => page.card('Wetter-App');
+  await page.click(card().querySelector('.todo-new .due-btn'));
+  const r = page.$('.cal').getBoundingClientRect();
+  check(r.left >= 0 && r.top >= 0 && r.right <= page.win.innerWidth && r.bottom <= page.win.innerHeight, 'ganz im Fenster');
+  const before = card();
+  const n = backend.count(LIST);
+  page.win.dispatchEvent(new page.win.Event('focus'));
+  page.$('#refresh').click();
+  await page.until(() => backend.count(LIST) > n && card() !== before, 'neu gezeichnet');
+  await page.click(page.$$('.cal-quick')[1]);
+  same(card().querySelector('.todo-new .due-btn').textContent, 'morgen', 'Datum in der neuen Karte');
+  same(page.doc.activeElement.dataset.act, 'todo-new', 'Fokus im Textfeld');
+});
+
+test('Datum auf der Seite „Heute“ ändern', async (page, backend) => {
+  await openToday(page);
+  await pick(page, page.$('.today-group.is-none .today-item .due'), ymd(page, 0));
+  await page.until(() => backend.saved.length, 'gespeichert');
+  same(todayTexts(page, 'today').length, 2, 'steht jetzt unter „Heute“');
+  same(backend.calls.filter((c) => c === 'POST /api/open').length, 0, 'nichts geöffnet');
+  same(page.toasts(), [], 'keine Meldung');
 });
 
 // ------------------------------------------------------------ Seite „Heute“
@@ -571,4 +617,10 @@ test('Tastenkürzel einschalten, belegtes ablehnen, ausschalten', async (page, b
   pickKey('');
   await page.until(() => page.$('#quitApp').hidden, 'aus');
   same(asked, ['Ctrl+Alt+P', 'Ctrl+Alt+O', null], 'Aufrufe');
+});
+
+test('Tastenkürzel auf dem Mac: Tasten stehen mit Namen da', { platform: 'MacIntel' }, async (page) => {
+  await page.click('#openSettings');
+  same(page.$$('#hotkeySelect option').map((x) => x.textContent),
+    ['Aus', 'control ⌃ + option ⌥ + P', 'control ⌃ + option ⌥ + O', 'control ⌃ + option ⌥ + Leertaste', 'control ⌃ + shift ⇧ + Leertaste'], 'Auswahl');
 });

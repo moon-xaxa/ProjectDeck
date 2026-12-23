@@ -33,12 +33,17 @@ function createBackend(options) {
     change: (key, data) => data,
     send: (key, body) => body,      // Inhalt, den der Schein-Server bekommt
     update: null,
+    platform: null,        // z. B. 'MacIntel': Oberfläche wie auf diesem System
     listeners: {},
     ...options,
   };
   b.count = (key) => b.calls.filter((c) => c === key).length;
   b.closeWindow = () => b.listeners['projectdeck://close-requested']({});
   b.attach = (win) => {
+    if (b.platform) {
+      Object.defineProperty(win.navigator, 'userAgentData', { value: undefined });
+      Object.defineProperty(win.navigator, 'platform', { value: b.platform });
+    }
     const demo = win.DashboardDemo.create('de');
     win.DashboardDemo = null;
     const invoke = async (command, args = {}) => {
@@ -133,9 +138,9 @@ class Page {
     this.doc.execCommand(text ? 'insertText' : 'delete', false, text);
   }
 
-  key(key) {
+  key(key, options = {}) {
     const el = this.doc.activeElement;
-    el.dispatchEvent(new this.win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    el.dispatchEvent(new this.win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }));
   }
 
   async open(name) {
