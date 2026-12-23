@@ -27,7 +27,7 @@ await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
 
 const options = new chrome.Options().addArguments('--headless=new', '--window-size=1300,900', '--lang=de');
 const driver = await new Builder().forBrowser('chrome').setChromeOptions(options).build();
-let results = null;
+let results;
 try {
   await driver.get(`http://127.0.0.1:${server.address().port}/tests/ui/`);
   results = await driver.wait(() => driver.executeScript('return window.__results || null'), 180000, 'Tests werden nicht fertig');

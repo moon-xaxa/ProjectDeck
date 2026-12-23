@@ -15,6 +15,7 @@ function check(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+// eslint-disable-next-line no-unused-vars
 function same(actual, expected, message) {
   const [a, b] = [JSON.stringify(actual), JSON.stringify(expected)];
   if (a !== b) throw new Error(`${message}\n  erwartet: ${b}\n  bekommen: ${a}`);
@@ -168,7 +169,7 @@ async function start(options) {
   const base = new URL('../../web/', location.href).href;
   frame.srcdoc = markup
     .replace('<head>', `<head><base href="${base}">`)
-    .replace('<script src="app.js">', '<script>parent.attachBackend(window);</script><script src="app.js">');
+    .replace('<script type="module" src="app.js">', '<script>parent.attachBackend(window);</script><script type="module" src="app.js">');
   document.getElementById('stage').replaceChildren(frame);
   await new Promise((resolve) => { frame.onload = resolve; });
   const page = new Page(frame, backend);
