@@ -2686,7 +2686,7 @@ dependencies = [
 
 [[package]]
 name = "projectdeck"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "projectdeck-core",
  "serde_json",
@@ -2701,7 +2701,7 @@ dependencies = [
 
 [[package]]
 name = "projectdeck-core"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "jiff",
  "open",
