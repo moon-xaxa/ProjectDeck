@@ -48,6 +48,14 @@ pub fn appimage_env_fixes(vars: &[(String, String)]) -> Vec<(String, Option<Stri
     out
 }
 
+/// Linux-AppImage: Der Starter wechselt in das eingehängte Abbild. Gestartete Programme bekommen stattdessen den
+/// Benutzerordner als Arbeitsordner; sie hielten sonst das Abbild fest. None, wenn nicht im AppImage.
+pub fn appimage_work_dir(vars: &[(String, String)]) -> Option<PathBuf> {
+    let get = |k: &str| vars.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str());
+    get("APPDIR").and(get("APPIMAGE"))?;
+    Some(PathBuf::from(get("HOME").filter(|h| h.starts_with('/')).unwrap_or("/")))
+}
+
 /// Befehl mit den angegebenen Änderungen an der Umgebung.
 pub fn command_with(program: impl AsRef<OsStr>, fixes: &[(String, Option<String>)]) -> Command {
     let mut cmd = Command::new(program);
@@ -60,12 +68,16 @@ pub fn command_with(program: impl AsRef<OsStr>, fixes: &[(String, Option<String>
     cmd
 }
 
-/// Neuer Prozess; unter Linux ohne die Umgebung des AppImage (siehe appimage_env_fixes).
+/// Neuer Prozess; unter Linux ohne Umgebung und Arbeitsordner des AppImage (appimage_env_fixes, appimage_work_dir).
 fn command(program: impl AsRef<OsStr>) -> Command {
     if LINUX {
         let vars: Vec<(String, String)> =
             std::env::vars_os().filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?))).collect();
-        command_with(program, &appimage_env_fixes(&vars))
+        let mut cmd = command_with(program, &appimage_env_fixes(&vars));
+        if let Some(dir) = appimage_work_dir(&vars).filter(|d| d.is_dir()) {
+            cmd.current_dir(dir);
+        }
+        cmd
     } else {
         Command::new(program)
     }
@@ -740,6 +752,15 @@ mod tests {
     fn appimage_env_path_never_empty() {
         let v = vars(&[("APPIMAGE", "/a.AppImage"), ("APPDIR", "/tmp/.mount_q"), ("PATH", "/tmp/.mount_q/usr/bin")]);
         assert_eq!(fix(&appimage_env_fixes(&v), "PATH"), Some(&Some(DEFAULT_PATH.to_string())));
+    }
+
+    #[test]
+    fn appimage_work_dir_is_home() {
+        let image = [("APPIMAGE", "/home/a/P.AppImage"), ("APPDIR", "/tmp/.mount_q")];
+        assert_eq!(appimage_work_dir(&vars(&[image[0], image[1], ("HOME", "/home/a")])), Some(PathBuf::from("/home/a")));
+        assert_eq!(appimage_work_dir(&vars(&image)), Some(PathBuf::from("/")), "ohne HOME");
+        assert_eq!(appimage_work_dir(&vars(&[("HOME", "/home/a")])), None, "nicht im AppImage");
+        assert_eq!(appimage_work_dir(&vars(&[image[1], ("HOME", "/home/a")])), None, "APPDIR allein genügt nicht");
     }
 
     #[test]

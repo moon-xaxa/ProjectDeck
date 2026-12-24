@@ -45,7 +45,7 @@ function askUpdate(info) {
       try {
         await TAURI.invoke('update_install');
       } catch (err) {
-        // Unter Windows ist das Symbol neben der Uhr jetzt weg (main.rs, update_install)
+        // Unter Windows ist das Symbol neben der Uhr jetzt weg (main.rs, before_installer)
         startHotkey();
         throw new Error(t('update.failed', { error: (err && err.message) || String(err) }), { cause: err });
       }

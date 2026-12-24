@@ -83,10 +83,27 @@ struct PendingUpdate(Mutex<Option<Update>>);
 /// Das Fenster fragt dann nach, bevor es `update_install` aufruft.
 #[tauri::command]
 async fn update_check(app: AppHandle, pending: tauri::State<'_, PendingUpdate>) -> Result<Option<Value>, String> {
-    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    let builder = app.updater_builder();
+    #[cfg(windows)]
+    let builder = {
+        let app = app.clone();
+        builder.on_before_exit(move || before_installer(&app))
+    };
+    let update = builder.build().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
     let info = update.as_ref().map(|u| json!({ "version": u.version, "notes": u.body }));
     *pending.0.lock().unwrap_or_else(|p| p.into_inner()) = update;
     Ok(info)
+}
+
+/// Windows: Das läuft direkt vor dem Start des Installers; danach beendet das Plugin das Programm. Ohne diese Funktion
+/// ruft es `cleanup_before_exit` auf, und das gibt auch die Sperre von single-instance frei. Startet der Installer dann
+/// nicht (z. B. von Windows blockiert), öffnet jeder weitere Start ein zweites Programm mit denselben Daten.
+/// Nötig ist nur, das Symbol neben der Uhr zu entfernen; es bliebe sonst nach dem Ende stehen.
+#[cfg(windows)]
+fn before_installer(app: &AppHandle) {
+    if let Some(tray) = app.remove_tray_by_id(TRAY_ID) {
+        let _ = tray.set_visible(false);
+    }
 }
 
 /// Gefundenes Update herunterladen (Signatur wird geprüft), installieren und neu starten.
@@ -98,9 +115,8 @@ async fn update_install(app: AppHandle, pending: tauri::State<'_, PendingUpdate>
     log(&app, &format!("Update auf {} wird installiert", update.version));
     if let Err(e) = update.download_and_install(|_, _| {}, || {}).await {
         log(&app, &format!("Update fehlgeschlagen: {e}"));
-        // Windows: Das Plugin versteckt das Fenster, bevor es den Installer startet. Startet der nicht (z. B. von
-        // Windows blockiert), liefe das Programm sonst unsichtbar weiter. Das Symbol neben der Uhr ist dann ebenfalls
-        // weg; die Oberfläche richtet es über `set_hotkey` neu ein.
+        // Windows: Die Meldung soll zu sehen sein, auch wenn das Fenster inzwischen versteckt oder verdeckt ist. Das
+        // Symbol neben der Uhr ist jetzt weg (before_installer); die Oberfläche richtet es über `set_hotkey` neu ein.
         #[cfg(windows)]
         show_main(&app);
         return Err(e.to_string());
@@ -336,6 +352,8 @@ fn quit_app(app: AppHandle) {
 
 const TRAY_OPEN_ID: &str = "projectdeck-tray-open";
 const TRAY_QUIT_ID: &str = "projectdeck-tray-quit";
+#[cfg(not(target_os = "linux"))]
+const TRAY_ID: &str = "projectdeck";
 
 #[cfg(target_os = "linux")]
 fn update_tray(_app: &AppHandle, _on: bool, _open: &str, _quit: &str) -> tauri::Result<()> {
@@ -346,7 +364,6 @@ fn update_tray(_app: &AppHandle, _on: bool, _open: &str, _quit: &str) -> tauri::
 fn update_tray(app: &AppHandle, on: bool, open: &str, quit: &str) -> tauri::Result<()> {
     use tauri::menu::{Menu, MenuItem};
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-    const TRAY_ID: &str = "projectdeck";
     if !on {
         let _ = app.remove_tray_by_id(TRAY_ID);
         return Ok(());
