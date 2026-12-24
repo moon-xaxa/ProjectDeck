@@ -283,6 +283,41 @@ test('Update: speichert vorher und lässt sich danach nicht scheinbar abbrechen'
   await page.until(() => backend.count('update_install') === 1, 'installiert');
 });
 
+test('Update schlägt fehl: Meldung im Dialog, Tastenkürzel wird neu eingerichtet', { update: { version: '9.9.9' } }, async (page, backend) => {
+  // So meldet es Rust, wenn Windows den Installer blockiert
+  backend.fail = (key) => (key === 'update_install' ? 'Zugriff verweigert (os error 5)' : null);
+  page.win.localStorage.setItem('projektDashboard.hotkey', 'Ctrl+Alt+P');
+  await page.until(() => page.dialog('confirmDialog'), 'Update-Frage', 9000);
+  const before = backend.count('set_hotkey');
+  await page.click('#confirmOk');
+  await page.until(() => page.$('#confirmError').textContent.includes('os error 5'), 'Meldung im Dialog');
+  check(page.$('#confirmError').textContent.includes('läuft unverändert weiter'), 'Hinweis auf die bisherige Version');
+  await page.until(() => backend.count('set_hotkey') === before + 1, 'Kürzel und Symbol neu eingerichtet');
+  check(!page.$('#confirmCancel').disabled && !page.$('#confirmOk').disabled, 'Knöpfe wieder frei');
+});
+
+test('Einstellungen: nach Updates suchen', async (page, backend) => {
+  await page.click('#openSettings');
+  check(page.$('#updateVersion').textContent.includes('1.2.3'), 'installierte Version');
+  await page.click('#updateSearch');
+  await page.until(() => page.$('#updateStatus').textContent.includes('neuesten Stand'), 'nichts Neues');
+  backend.fail = (key) => (key === 'update_check' ? 'offline' : null);
+  await page.click('#updateSearch');
+  await page.until(() => page.$('#updateStatus').textContent.includes('nicht geklappt'), 'Fehler gemeldet');
+  check(!page.$('#updateSearch').disabled, 'Knopf wieder frei');
+  backend.fail = () => null;
+  backend.update = { version: '9.9.9' };
+  await page.click('#updateSearch');
+  await page.until(() => page.dialog('confirmDialog'), 'Update-Frage sofort, trotz offener Einstellungen');
+  check(page.$('#confirmText').textContent.includes('9.9.9'), 'neue Version');
+  // Abgelehnt: noch einmal suchen fragt wieder
+  await page.click('#confirmCancel');
+  await page.click('#updateSearch');
+  await page.until(() => page.dialog('confirmDialog'), 'fragt erneut');
+  await page.click('#confirmOk');
+  await page.until(() => backend.count('update_install') === 1, 'installiert');
+});
+
 test('Update startet nicht, solange etwas ungespeichert ist', { update: { version: '9.9.9' } }, async (page, backend) => {
   backend.fail = (key) => (key === SAVE ? fault('internal') : null);
   await page.open('Haushaltsbuch');

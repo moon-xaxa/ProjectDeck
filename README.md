@@ -32,7 +32,8 @@ Get the installer for your system from the [latest release](https://github.com/m
 
 The other installers are about 3 to 4 MB.
 
-ProjectDeck updates itself: at startup it checks for a new release and asks before installing it.
+ProjectDeck updates itself: at startup it checks for a new release and asks before installing it. You can also check
+any time in the settings.
 
 ### First-start warnings
 
@@ -41,8 +42,10 @@ warn you the first time you open it. This is expected.
 
 - **Windows:** SmartScreen shows "Windows protected your PC". Click **More info → Run anyway**.
 - **macOS:** On the first try, macOS refuses to open the app. Open **System Settings → Privacy & Security**,
-  scroll down and click **Open Anyway** next to ProjectDeck. If macOS says the app "is damaged", run
-  `xattr -dr com.apple.quarantine /Applications/ProjectDeck.app` in Terminal once.
+  scroll down and click **Open Anyway** next to ProjectDeck. The entry disappears after about an hour; if it is
+  missing, open the app once more. If macOS says the app "is damaged", run
+  `xattr -dr com.apple.quarantine /Applications/ProjectDeck.app` in Terminal once. After an update, macOS may ask
+  again for access to your folders.
 - **Linux (AppImage):** make the file executable first (`chmod +x ProjectDeck_*.AppImage`).
 
 ## Features
@@ -175,13 +178,16 @@ Für Windows, macOS und Linux, klein und schnell; alle Daten bleiben auf deinem 
 
 **Herunterladen:** Den Installer für dein System gibt es beim
 [neuesten Release](https://github.com/moon-xaxa/ProjectDeck/releases/latest) (Tabelle oben unter
-[Download](#download)). Updates installiert ProjectDeck selbst, nach Rückfrage.
+[Download](#download)). Updates installiert ProjectDeck selbst, nach Rückfrage; in den Einstellungen kannst du auch
+jederzeit selbst danach suchen.
 
 **Warnung beim ersten Start:** Das Programm ist nicht signiert, deshalb warnt das System einmalig.
 - **Windows:** „Der Computer wurde durch Windows geschützt“ → **Weitere Informationen → Trotzdem ausführen**.
 - **macOS:** Nach dem ersten Versuch unter **Systemeinstellungen → Datenschutz & Sicherheit** nach unten
-  scrollen und **Trotzdem öffnen** wählen. Meldet macOS, die App sei „beschädigt“, einmal im Terminal
-  `xattr -dr com.apple.quarantine /Applications/ProjectDeck.app` ausführen.
+  scrollen und **Trotzdem öffnen** wählen. Der Eintrag verschwindet nach etwa einer Stunde; fehlt er, die App noch
+  einmal öffnen. Meldet macOS, die App sei „beschädigt“, einmal im Terminal
+  `xattr -dr com.apple.quarantine /Applications/ProjectDeck.app` ausführen. Nach einem Update fragt macOS
+  womöglich erneut nach dem Zugriff auf deine Ordner.
 - **Linux (AppImage):** Datei zuerst ausführbar machen (`chmod +x ProjectDeck_*.AppImage`).
 
 **Erster Start:** ProjectDeck schlägt einen Ordner vor, in dem deine Projekte liegen (z. B. `~/Projekte`),

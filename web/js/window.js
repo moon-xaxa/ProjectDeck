@@ -1,7 +1,6 @@
-// Fenster schließen und Updates (nur in der App)
+// Fenster schließen (nur in der App)
 
 import { api, DEMO, TAURI } from './api.js';
-import { calendar } from './calendar.js';
 import { confirmAction } from './confirm.js';
 import { CLOSE_WAIT } from './constants.js';
 import { $ } from './dom.js';
@@ -10,7 +9,6 @@ import { t } from './i18n.js';
 import { openQuick } from './quick.js';
 import { commitPendingEdit, saveAll, unsavedNames } from './save.js';
 import { cloneMeta, state } from './state.js';
-import { toast } from './toasts.js';
 
 async function closeWindow() {
   // Ab jetzt entscheidet die Oberfläche; ohne diese Antwort schließt Rust nach kurzer Zeit selbst
@@ -38,37 +36,6 @@ async function closeWindow() {
     cancel: t('close.stay'),
     danger: true,
     action: close,
-  });
-}
-
-// ------------------------------------------------------------ Updates (nur in der App)
-// Prüft einmal nach dem Start auf ein neues Release und fragt vor dem Installieren.
-// Fehler (offline, kein Release) bleiben still.
-export async function checkForUpdate() {
-  let info;
-  try { info = await TAURI.invoke('update_check'); } catch { return; }
-  if (!info || info.version === state.offered) return;
-  state.offered = info.version;
-  offerUpdate(info);
-}
-// Nicht mitten in einer Eingabe oder über einem offenen Dialog fragen
-function offerUpdate(info) {
-  if (document.querySelector('dialog[open]') || calendar || Date.now() - state.lastInput < 15000) {
-    setTimeout(() => offerUpdate(info), 5000);
-    return;
-  }
-  confirmAction({
-    title: t('update.title'),
-    text: t('update.text', { version: info.version }),
-    ok: t('update.ok'),
-    action: async () => {
-      // Danach startet das Programm neu
-      await saveAll();
-      const names = unsavedNames();
-      if (names.length) throw new Error(t('update.unsaved', { names: names.join(', ') }));
-      toast(t('update.installing'), 'info', 10000);
-      await TAURI.invoke('update_install');
-    },
   });
 }
 

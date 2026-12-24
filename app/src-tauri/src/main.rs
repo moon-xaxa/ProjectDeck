@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -97,6 +98,11 @@ async fn update_install(app: AppHandle, pending: tauri::State<'_, PendingUpdate>
     log(&app, &format!("Update auf {} wird installiert", update.version));
     if let Err(e) = update.download_and_install(|_, _| {}, || {}).await {
         log(&app, &format!("Update fehlgeschlagen: {e}"));
+        // Windows: Das Plugin versteckt das Fenster, bevor es den Installer startet. Startet der nicht (z. B. von
+        // Windows blockiert), liefe das Programm sonst unsichtbar weiter. Das Symbol neben der Uhr ist dann ebenfalls
+        // weg; die Oberfläche richtet es über `set_hotkey` neu ein.
+        #[cfg(windows)]
+        show_main(&app);
         return Err(e.to_string());
     }
     app.restart()
@@ -229,6 +235,25 @@ fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Das Fenster startet versteckt (`visible` in tauri.conf.json) und erscheint erst, wenn die Oberfläche geladen ist.
+/// Sonst blitzt vorher ein leeres weißes Fenster in falscher Größe auf. Lädt sie nicht, erscheint es nach REVEAL_TIMEOUT.
+const REVEAL_TIMEOUT: Duration = Duration::from_secs(4);
+
+#[derive(Default)]
+struct Revealed(AtomicBool);
+
+fn reveal(app: &AppHandle) {
+    if app.state::<Revealed>().0.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        // Unter macOS würde sich das Programm damit vor andere drängeln (tests/macos-app.sh)
+        #[cfg(windows)]
         let _ = w.set_focus();
     }
 }
@@ -431,6 +456,12 @@ fn main() {
         .manage(PendingUpdate(Mutex::new(None)))
         .manage(CloseGuard::default())
         .manage(Background::default())
+        .manage(Revealed::default())
+        .on_page_load(|webview, payload| {
+            if matches!(payload.event(), PageLoadEvent::Finished) {
+                reveal(webview.app_handle());
+            }
+        })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 on_close_requested(window, api);
@@ -449,6 +480,11 @@ fn main() {
             let api = Api::new(cfg, Box::new(TauriDialogs { app: app.handle().clone() }));
             api.log(&format!("ProjectDeck {} gestartet", app.package_info().version));
             app.manage(Backend(Arc::new(api)));
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(REVEAL_TIMEOUT);
+                reveal(&handle);
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

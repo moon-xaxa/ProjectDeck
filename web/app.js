@@ -23,8 +23,9 @@ import { bindSettings, openSettings, renderSettings } from './js/settings.js';
 import { bindStart } from './js/start.js';
 import { state } from './js/state.js';
 import { bindSystem } from './js/system.js';
+import { bindUpdate, checkForUpdate } from './js/update.js';
 import { bindWelcome, renderWelcome } from './js/welcome.js';
-import { bindWindow, checkForUpdate } from './js/window.js';
+import { bindWindow } from './js/window.js';
 
 function bind() {
   watchPointer();
@@ -41,6 +42,7 @@ function bind() {
   bindPanel();
   bindStart();
   bindKeyboard();
+  bindUpdate();
   bindWindow();
 
   // Höhe der Kopfzeile für die klebende Seitenleiste

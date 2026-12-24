@@ -71,6 +71,7 @@ function createBackend(options) {
     };
     win.__TAURI__ = {
       core: { invoke },
+      app: { getVersion: async () => '1.2.3' },
       event: { listen: async (name, fn) => { b.listeners[name] = fn; } },
     };
   };

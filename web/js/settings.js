@@ -14,6 +14,7 @@ import { confirmRemove } from './projects.js';
 import { findProject, state } from './state.js';
 import { stripQuotes } from './system.js';
 import { toast } from './toasts.js';
+import { renderUpdate } from './update.js';
 
 export function saveRoots(change) {
   return enqueue(async () => {
@@ -28,6 +29,7 @@ export function openSettings() {
   $('catNewName').value = '';
   $('catEditError').textContent = '';
   $('dataError').textContent = '';
+  $('updateStatus').textContent = '';
   state.newCatColor = nextFreeColor();
   $('orphanError').textContent = '';
   renderSettings();
@@ -36,6 +38,7 @@ export function openSettings() {
 }
 export function renderSettings() {
   renderHotkey();
+  renderUpdate();
   if (postponed(renderSettings)) return;
   const roots = state.settings.scanRoots || [];
   const unreachable = new Set(state.warnings.map((w) => w.path));
