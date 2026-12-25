@@ -151,6 +151,42 @@ test('Schließen speichert auch einen gerade getippten Kategorienamen', { delay:
   check(backend.calls.indexOf(CATS) >= 0 && backend.calls.indexOf(CATS) < backend.calls.indexOf('close_ready'), 'Kategorie vorher gespeichert');
 });
 
+test('Schließen: Text, der während des Speicherns ankommt, wird auch gespeichert', { delay: (key) => (key === SAVE ? 300 : 0) }, async (page, backend) => {
+  await page.open('Haushaltsbuch');
+  page.type('#notes', 'Anfang');
+  backend.closeWindow();
+  await page.until(() => backend.count('close_ack'), 'Antwort an Rust');
+  await sleep(250);        // das Speichern läuft noch
+  page.type('#notes', 'Anfang und Ende');
+  await page.until(() => backend.count('close_ready'), 'Fenster zu', 4000);
+  same(backend.saved.at(-1).notes, 'Anfang und Ende', 'zuletzt gespeichert');
+});
+
+// Unter Linux überholt die Schließen-Nachricht Tasten, die WebKit noch nicht zugestellt hat
+test('Schließen wartet auf Tasten, die erst danach ankommen', async (page, backend) => {
+  await page.open('Haushaltsbuch');
+  page.type('#notes', 'letz');
+  backend.closeWindow();
+  for (const text of ['letzt', 'letzte', 'letzter']) {
+    await sleep(30);
+    page.type('#notes', text);
+  }
+  await page.until(() => backend.count('close_ready'), 'Fenster zu');
+  same(backend.saved.at(-1).notes, 'letzter', 'zuletzt gespeichert');
+});
+
+test('Schließen wartet auch bei To-do-Texten auf die letzten Tasten', async (page, backend) => {
+  await page.open('Wetter-App');
+  const field = page.$('#todoPanel .todo-list .todo-text');
+  page.type(field, 'letz');
+  backend.closeWindow();
+  await sleep(30);
+  // Wie echte Tasten: Der Text landet nur im Feld, solange es den Fokus hat
+  if (page.doc.activeElement === field) page.type(field, 'letzter');
+  await page.until(() => backend.count('close_ready'), 'Fenster zu');
+  check(backend.saved.at(-1).todos.some((x) => x.text === 'letzter'), `gespeichert: ${JSON.stringify(backend.saved.at(-1).todos)}`);
+});
+
 // ------------------------------------------------------------ Laden
 
 test('langsames Laden bringt ein gelöschtes Projekt nicht zurück', async (page, backend) => {

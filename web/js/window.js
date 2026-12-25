@@ -2,13 +2,33 @@
 
 import { api, DEMO, TAURI } from './api.js';
 import { confirmAction } from './confirm.js';
-import { CLOSE_WAIT } from './constants.js';
+import { CLOSE_QUIET, CLOSE_QUIET_MAX, CLOSE_WAIT } from './constants.js';
 import { $ } from './dom.js';
 import { startHotkey } from './hotkey.js';
 import { t } from './i18n.js';
 import { openQuick } from './quick.js';
 import { commitPendingEdit, saveAll, unsavedNames } from './save.js';
 import { cloneMeta, state } from './state.js';
+
+// Die Schließen-Nachricht kann Tasten überholen, die schon gedrückt, aber noch nicht zugestellt sind (unter Linux
+// beobachtet). Steht der Cursor in einem Textfeld, deshalb kurz warten, bis nichts mehr kommt.
+async function typingDone() {
+  const a = document.activeElement;
+  if (!a || !a.matches('input, textarea')) return;
+  const start = performance.now();
+  let last = start;
+  const typed = () => { last = performance.now(); };
+  document.addEventListener('input', typed, true);
+  try {
+    let now = start;
+    while (now - last < CLOSE_QUIET && now - start < CLOSE_QUIET_MAX) {
+      await new Promise((resolve) => { setTimeout(resolve, CLOSE_QUIET - (now - last)); });
+      now = performance.now();
+    }
+  } finally {
+    document.removeEventListener('input', typed, true);
+  }
+}
 
 async function closeWindow() {
   // Ab jetzt entscheidet die Oberfläche; ohne diese Antwort schließt Rust nach kurzer Zeit selbst
@@ -18,7 +38,7 @@ async function closeWindow() {
   let done = false;
   try {
     await Promise.race([
-      saveAll().then(() => { done = true; }),
+      typingDone().then(saveAll).then(() => { done = true; }),
       new Promise((resolve) => { setTimeout(resolve, CLOSE_WAIT); }),
     ]);
   } catch { /* dann ist done false */ }

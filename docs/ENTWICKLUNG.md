@@ -32,7 +32,9 @@ Beim Schließen endet der Prozess, bevor `pagehide` etwas speichern könnte. Des
 
 1. Die Oberfläche meldet sich beim Start mit `close_guard` an.
 2. Beim Schließen schickt Rust `projectdeck://close-requested`; die Oberfläche antwortet sofort mit `close_ack`.
-3. Sie speichert alles und ruft `close_ready` auf, bei Fehlern fragt sie vorher nach.
+3. Steht der Cursor in einem Textfeld, wartet sie, bis 0,1 s nichts mehr getippt wurde (`typingDone`): Die Nachricht kann
+   Tasten überholen. Dann speichert sie alles, auch was währenddessen noch dazukommt (`saveAll`), und ruft `close_ready`
+   auf; bei Fehlern fragt sie vorher nach.
 4. Kommt binnen 3 Sekunden kein `close_ack`, schließt Rust das Fenster selbst.
 
 Mit eingeschaltetem Tastenkürzel wird das Fenster nur versteckt; beendet wird über das Symbol, ⌘Q oder die

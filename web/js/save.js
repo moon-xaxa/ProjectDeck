@@ -126,12 +126,13 @@ function retryUnsaved() {
 export async function saveAll() {
   commitPendingEdit();
   retryUnsaved();
-  flushSave();
   let chain;
   do {
+    flushSave();
     chain = state.saveChain;
     await chain;
-  } while (chain !== state.saveChain);
+    // Wurde währenddessen weitergetippt, läuft wieder der Timer aus changed(): noch eine Runde
+  } while (chain !== state.saveChain || state.saveTimer !== null);
 }
 // Namen der Projekte, bei denen etwas nicht gespeichert ist
 export function unsavedNames() {
