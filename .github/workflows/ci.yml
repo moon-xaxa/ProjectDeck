@@ -92,6 +92,14 @@ jobs:
         working-directory: app
         # --include-ignored: auch die Tests, die etwas in den echten Papierkorb legen
         run: cargo test -p projectdeck-core -- --include-ignored
+      # Wie beim Release, nur mit einem Zertifikat, das es nur für diesen Lauf gibt
+      - name: Test-Zertifikat für die Signatur (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          MACOS_CERT_SHA1=$(bash .github/scripts/mac-zertifikat-erstellen.sh "$RUNNER_TEMP/test.p12")
+          MACOS_CERTIFICATE=$(base64 < "$RUNNER_TEMP/test.p12")
+          export MACOS_CERT_SHA1 MACOS_CERTIFICATE
+          bash .github/scripts/mac-zertifikat.sh
       - name: App-Paket bauen (macOS)
         if: runner.os == 'macOS'
         working-directory: app
@@ -100,4 +108,4 @@ jobs:
           npx tauri build --debug --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - name: Signatur und Fenster nach einem Update prüfen (macOS)
         if: runner.os == 'macOS'
-        run: bash tests/macos-app.sh app/target/debug/bundle/macos/ProjectDeck.app
+        run: bash tests/macos-app.sh app/target/debug/bundle/macos/ProjectDeck.app "$APPLE_SIGNING_IDENTITY"

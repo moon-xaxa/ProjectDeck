@@ -11,6 +11,7 @@ dashboard*.json*
 # Zugangsdaten, z. B. der private Schlüssel für die Update-Signatur
 .env*
 *.key
+*.p12
 # Build-Ausgaben und Abhängigkeiten
 app/node_modules/
 app/src-tauri/gen/

@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 # Prüft das fertige App-Paket unter macOS (nur für die CI: legt eine Datei im Datenordner von ProjectDeck an):
-# 1. Das ganze Paket ist signiert. Fehlt das, meldet macOS nach dem Herunterladen „beschädigt“.
+# 1. Signatur, siehe macos-signatur.sh.
 # 2. Nach einem Update kommt das Fenster nach vorne, obwohl Tauri im Hintergrund neu startet (`open -g`).
-# Aufruf: bash tests/macos-app.sh <Pfad zu ProjectDeck.app>
+# Aufruf: bash tests/macos-app.sh <Pfad zu ProjectDeck.app> <Fingerabdruck des Zertifikats>
 set -euo pipefail
 
 [ "${CI:-}" = true ] || { echo 'Nur für die CI gedacht.'; exit 1; }
 app=$(cd "$1" && pwd)
 data="$HOME/Library/Application Support/io.github.moon-xaxa.projectdeck"
 
-codesign --verify --deep --strict --verbose=2 "$app"
-codesign -dv "$app" 2>&1 | grep -q '^Signature=adhoc'
-echo 'ok      Paket vollständig signiert'
+bash "$(dirname "$0")/macos-signatur.sh" "$app" "$2"
 
 front() { lsappinfo info -only name "$(lsappinfo front)"; }
 start() { open -n -g "$app"; }

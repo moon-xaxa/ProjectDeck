@@ -67,6 +67,14 @@ jobs:
         working-directory: app
         run: npm ci
 
+      # Immer dasselbe Zertifikat, damit macOS das Programm nach einem Update wiedererkennt
+      - name: Mac-Zertifikat einrichten
+        if: runner.os == 'macOS'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERT_SHA1: '42D23543F20FB0858292819FB9771DE07DF0198E'   # öffentlich, kein Geheimnis
+        run: bash .github/scripts/mac-zertifikat.sh
+
       - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -83,3 +91,7 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Signatur des Mac-Programms prüfen
+        if: runner.os == 'macOS'
+        run: bash tests/macos-signatur.sh app/target/*-apple-darwin/release/bundle/macos/ProjectDeck.app "$APPLE_SIGNING_IDENTITY"

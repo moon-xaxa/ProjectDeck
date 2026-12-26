@@ -58,6 +58,7 @@ und `web/demo.js`, falls die Demo den Fall kennen kann.
 - Papierkorb (`app/core/tests/api.rs`, mit `#[ignore]`): legt einen Ordner in den echten Papierkorb und holt ihn zurück.
 - Updater (`tests/e2e/update.mjs`, Linux): ein echtes AppImage aktualisiert sich von einem lokalen Server.
 - Das fertige Programm (`tests/e2e/e2e.mjs`): löscht den echten Datenordner.
+- Signatur und Fenster unter macOS (`tests/macos-app.sh`, `tests/macos-signatur.sh`).
 
 Reine Doku-Änderungen starten keinen Lauf, `e2e.yml` nur Änderungen an `app/`, `web/` und `tests/e2e/`.
 
@@ -68,3 +69,14 @@ Reine Doku-Änderungen starten keinen Lauf, `e2e.yml` nur Änderungen an `app/`,
 3. Ergebnis ist ein Entwurf. Installer, Signaturen und `latest.json` prüfen, dann veröffentlichen.
 
 Fremde Actions sind auf feste Commits gesetzt, weil im Release-Lauf der Schlüssel für die Update-Signatur liegt.
+
+### Mac-Zertifikat
+
+Das Mac-Programm wird mit einem selbst erstellten Zertifikat signiert, bei jeder Version mit demselben. Daran soll macOS
+es nach einem Update wiedererkennen und die Erlaubnis für die Ordner behalten; ohne Zertifikat (ad hoc) gilt jede Version
+als neues Programm. Die Warnung beim ersten Öffnen bleibt, die verschwindet nur mit einem Zertifikat von Apple.
+
+- Das Zertifikat (`.p12`) liegt als Base64 im Secret `MACOS_CERTIFICATE`, sein Fingerabdruck in `release.yml`. Fehlt es oder
+  passt es nicht, brechen die Mac-Builds ab.
+- Nie ersetzen und außerhalb von GitHub sichern: Mit einem neuen fragt macOS alle Nutzer wieder nach dem Zugriff.
+- `ci.yml` erstellt bei jedem Lauf ein eigenes zum Testen (`tests/macos-signatur.sh`), braucht also kein Secret.
